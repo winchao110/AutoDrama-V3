@@ -702,11 +702,78 @@ def build_asset_workflow(bp: Blueprint, title: str, assets: list, params: dict, 
     return builder.workflow()
 
 
+# --------------------------------------------------------------------------- #
+# 参考图池：资产图统一装进「多图载入」节点（用户 2026-12-06 指定，替掉一资产一节点）
+# --------------------------------------------------------------------------- #
+POOL_PER_NODE = 9          # 「多图载入」节点固定 9 个 IMAGE 输出（image1..image9）
+
+
+def _asset_image_rel(title: str, asset: dict, image_names: dict) -> str:
+    """资产图在多图载入节点里写的路径：`<剧名>/资产图/<文件名>`（相对 output 根）。"""
+    fn = (image_names or {}).get(asset["id"]) or f"{asset['name']}.png"
+    return f"{title}/资产图/{fn}"
+
+
+def _add_ref_pool(builder: "CanvasBuilder", title: str, asset_order: list,
+                  image_names: dict, layout: dict) -> dict:
+    """立参考图池：资产图按首次出现顺序塞进「多图载入」节点，满 9 张另起一个。
+
+    返回 {资产 id: (节点 id, 输出槽下标)}，槽下标 0 起，对应节点上的 image1/image2…
+    节点只按 images 里的顺序出图，所以「第几个输出 = 池里第几张」——
+    某段要用第 1、4 张，就把 image1 / image4 分别拉线过去。
+    """
+    pool_x = float(layout.get("refPoolX") or -640)
+    pool_row_h = float(layout.get("refPoolRowHeight") or 400)
+    mapping = {}
+    total = max(1, len(asset_order))
+    for start in range(0, total, POOL_PER_NODE):
+        chunk = asset_order[start:start + POOL_PER_NODE]
+        imgs = [_asset_image_rel(title, a, image_names) for a in chunk]
+        nid = builder.nid()
+        builder.nodes.append({
+            "id": nid,
+            "type": "DramaMultiImageLoader",
+            "pos": [round(pool_x, 1), round(start // POOL_PER_NODE * pool_row_h, 1)],
+            "size": [430, 372],
+            "flags": {},
+            "order": len(builder.nodes),
+            "mode": 0,
+            "title": ("参考图 · 多图载入" if len(asset_order) <= POOL_PER_NODE
+                      else f"参考图 · 多图载入 {start // POOL_PER_NODE + 1}"),
+            "inputs": [],
+            "outputs": [{"name": f"image{i + 1}", "type": "IMAGE", "links": []}
+                        for i in range(POOL_PER_NODE)],
+            "properties": {"cnr_id": "ComfyUI-Drama3Panel", "ver": "1.0.0",
+                           "Node name for S&R": "DramaMultiImageLoader"},
+            # 缩放 0 = 原尺寸（资产图本来就是出图尺寸，缩放会把参考图糊掉）
+            "widgets_values": [json.dumps(imgs, ensure_ascii=False), 0.0, 32],
+            "widgets_values_named": {"images": json.dumps(imgs, ensure_ascii=False),
+                                     "scale": 0.0, "align": 32},
+        })
+        for k, asset in enumerate(chunk):
+            mapping[asset["id"]] = (nid, k)
+        dbg("建图", f"参考图池节点 id={nid} 装 {len(imgs)} 张：{imgs}")
+    return mapping
+
+
+def _pool_link(builder: "CanvasBuilder", pool: dict, asset_id: str,
+               target_id: int, target_slot: int) -> int:
+    """把池里某个资产的输出连到目标节点的输入槽，并把连线记回该输出口（画布 JSON 要对称）。"""
+    node_id, slot = pool[asset_id]
+    lid = builder.link(node_id, slot, target_id, target_slot, "IMAGE")
+    for node in builder.nodes:
+        if node["id"] == node_id:
+            out = node["outputs"][slot]
+            out["links"] = list(out["links"] or []) + [lid]
+            break
+    return lid
+
+
 def build_video_workflow(bp: Blueprint, title: str, segments: list, assets_by_id: dict,
                          params: dict, image_names: dict, layout: dict) -> dict:
-    """视频画布：左侧一列资产参考图（每个资产只一个 LoadImage），右侧每段一个蓝图。
+    """视频画布：左侧一个「多图载入」节点装全部资产图，右侧每段一个蓝图。
 
-    同一个资产可能被多段共用，LoadImage 只建一次，输出连到多个蓝图实例。
+    同一个资产只进池一次（按首次出现顺序），哪段要用就从对应输出口拉线。
     """
     builder = CanvasBuilder(title)
     cell_h = float(layout.get("assetCellHeight") or 560)
@@ -725,40 +792,13 @@ def build_video_workflow(bp: Blueprint, title: str, segments: list, assets_by_id
                 seen.add(asset["id"])
                 asset_order.append(asset)
 
-    # 2) 资产参考图池：最左一列，每个资产一个「资产图加载」节点，供所有段共用
+    # 2) 资产参考图池：最左一列放「多图载入」节点，资产图按首次出现顺序装进去，
+    #    9 张一个节点，供所有段共用（用户 2026-12-06：图片载入统一用多图载入节点）。
     #    视频工作流一律不加分组框（用户 2026-12-04 要求）：组框会跟着画布重绘，节点一多就卡，
     #    而且分组位置写死在 JSON 里，节点尺寸一变还容易错位。
-    pool_x = float(layout.get("refPoolX") or -640)
-    row_gap = float(layout.get("refRowGap") or 470)
-    load_nodes = {}
-    for i, asset in enumerate(asset_order):
-        load_id = builder.nid()
-        # 用短剧面板自带的「资产图加载」节点：直接按 剧名+资产名 读 output/<剧名>/资产图/，
-        # 不经过 input 目录、不复制文件；资产图被重跑/替换后 mtime 变，节点自己会更新。
-        node = {
-            "id": load_id,
-            "type": "DramaLoadAssetImage",
-            "pos": [round(pool_x, 1), round(i * row_gap, 1)],
-            "size": [420, 430],
-            "flags": {},
-            "order": len(builder.nodes),
-            "mode": 0,
-            "title": f"{i + 1} · {asset['name']}",
-            "inputs": [],
-            "outputs": [
-                {"name": "image", "type": "IMAGE", "links": []},
-                {"name": "mask", "type": "MASK", "links": []},
-            ],
-            "properties": {"cnr_id": "ComfyUI-Drama3Panel", "ver": "1.0.0",
-                           "Node name for S&R": "DramaLoadAssetImage"},
-            "widgets_values": [title, asset["name"]],
-            "widgets_values_named": {"project": title, "name": asset["name"]},
-        }
-        builder.nodes.append(node)
-        load_nodes[asset["id"]] = node
-    dbg("建图", f"参考图池：{len(asset_order)} 个资产各一个「资产图加载」节点（共 "
-               f"{sum(len(r) for _, r in seg_refs)} 个引用口，省掉 "
-               f"{sum(len(r) for _, r in seg_refs) - len(asset_order)} 个重复节点）")
+    pool = _add_ref_pool(builder, title, asset_order, image_names, layout)
+    dbg("建图", f"参考图池：{len(asset_order)} 个资产装进 "
+               f"{-(-len(asset_order) // POOL_PER_NODE)} 个「多图载入」节点")
 
     # 3) 逐段摆蓝图实例，参考图从池里连线过来
     ref_slots = bp.input_names["refs"]
@@ -780,9 +820,7 @@ def build_video_workflow(bp: Blueprint, title: str, segments: list, assets_by_id
                                if s.get("name") == name), None)
             if slot_index is None:
                 raise ComfyError(f"蓝图 {bp.name} 没有参考图输入 {name}")
-            load = load_nodes[asset["id"]]
-            lid = builder.link(load["id"], 0, inst["id"], slot_index, "IMAGE")
-            load["outputs"][0]["links"] = list(load["outputs"][0]["links"] or []) + [lid]
+            lid = _pool_link(builder, pool, asset["id"], inst["id"], slot_index)
             inst["inputs"][slot_index]["link"] = lid
             used.append(asset["name"])
 
@@ -808,7 +846,7 @@ def build_video_workflow(bp: Blueprint, title: str, segments: list, assets_by_id
             "widgets_values_named": {"project": title, "name": seg_id, "format": "mp4"},
         })
         dbg("建图", f"{seg_id} 参考图={used}")
-    dbg("建图", f"视频画布完成：{len(segments)} 段，{len(asset_order)} 个参考图节点，"
+    dbg("建图", f"视频画布完成：{len(segments)} 段，{len(asset_order)} 张参考图，"
                f"{len(builder.nodes)} 个节点")
     return builder.workflow()
 
@@ -857,33 +895,11 @@ def build_two_pass_workflow(bp: Blueprint, title: str, segments: list, assets_by
                 seen.add(asset["id"])
                 asset_order.append(asset)
 
-    # 参考图池：两采共用，避免同一张画布上出现两组重复加载节点
-    pool_x = float(layout.get("refPoolX") or -640)
-    row_gap = float(layout.get("refRowGap") or 470)
-    load_nodes = {}
-    for i, asset in enumerate(asset_order):
-        load_id = builder.nid()
-        builder.nodes.append({
-            "id": load_id,
-            "type": "DramaLoadAssetImage",
-            "pos": [round(pool_x, 1), round(i * row_gap, 1)],
-            "size": [420, 430],
-            "flags": {},
-            "order": len(builder.nodes),
-            "mode": 0,
-            "title": f"{i + 1} · {asset['name']}",
-            "inputs": [],
-            "outputs": [
-                {"name": "image", "type": "IMAGE", "links": []},
-                {"name": "mask", "type": "MASK", "links": []},
-            ],
-            "properties": {"cnr_id": "ComfyUI-Drama3Panel", "ver": "1.0.0",
-                           "Node name for S&R": "DramaLoadAssetImage"},
-            "widgets_values": [title, asset["name"]],
-            "widgets_values_named": {"project": title, "name": asset["name"]},
-        })
-        load_nodes[asset["id"]] = {"id": load_id}
-    dbg("建图", f"参考图池 {len(asset_order)} 个资产（两采共用）")
+    # 参考图池：两采共用一组「多图载入」节点（资产图按首次出现顺序装，9 张一个节点），
+    # 同一张画布上不会出现两组重复的加载节点。
+    pool = _add_ref_pool(builder, title, asset_order, image_names, layout)
+    dbg("建图", f"参考图池 {len(asset_order)} 个资产（两采共用，"
+               f"{-(-len(asset_order) // POOL_PER_NODE)} 个「多图载入」节点）")
 
     def add_pass(pass_bp, pass_params, pass_stage, x_base, tag, mode):
         """往当前画布加一批节点：一段一个蓝图实例 + 一个视频保存节点。"""
@@ -909,12 +925,8 @@ def build_two_pass_workflow(bp: Blueprint, title: str, segments: list, assets_by
                                    if s.get("name") == name), None)
                 if slot_index is None:
                     raise ComfyError(f"蓝图 {pass_bp.name} 没有参考图输入 {name}")
-                load = load_nodes[asset["id"]]
-                lid = builder.link(load["id"], 0, inst["id"], slot_index, "IMAGE")
+                lid = _pool_link(builder, pool, asset["id"], inst["id"], slot_index)
                 inst["inputs"][slot_index]["link"] = lid
-                load_node = next((n for n in builder.nodes if n["id"] == load["id"]), None)
-                if load_node is not None:
-                    load_node["outputs"][0]["links"] = list(load_node["outputs"][0]["links"] or []) + [lid]
                 used.append(asset["name"])
 
             # 一采也挂视频保存：文件名/节点名带「一采」，二采带「二采」，一眼能分辨。
