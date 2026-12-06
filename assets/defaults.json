@@ -1,0 +1,49 @@
+{
+ "_说明": "本文件是技能的兜底默认值（面板记忆 _短剧设定.json 没有时才用）。assetBlueprint / videoBlueprint 是建图用的蓝图中文名（不带 .json），优先级：命令行 > 短剧面板「本剧设定」 > 全局记忆 > 这里的兜底。personPrefix / scopePrefix 用于资产提示词，拼在最前面且只拼一次；board 里显式写空字符串 = 不拼。*En 是面板把「资产提示词」设成英文时用的英文版，前缀里的 {ratio} 会换成面板上实际的资产图画幅。",
+ "assetBlueprint": "MossImage生图默认",
+ "videoBlueprint": "MinimaxH3参考生视频默认",
+ "style": "真人实拍电影质感，现代都市写实，柯达 Vision3 250D 日光胶片色调，冷调写实，颗粒细腻",
+ "personPrefix": "画面比例 {ratio} ，干净浅灰白色纯色背景，拼接构图：画面左侧是大幅脸部特写，中间是同一个人物的无头全身像，颈部平整截断，无头，从肩膀到脚。画面右侧是同一人物的无头背面照，无头，从肩膀到脚。光影色调完全统一。超高清，8K，锐利对焦，干净背景。",
+ "personPrefixEn": "Aspect ratio {ratio}, clean light grey seamless studio background, collage layout: on the left a large close-up of the face; in the middle the same person's headless full body, neck cut cleanly flat, no head, from shoulders to feet; on the right the same person's headless rear view, no head, from shoulders to feet. Identical lighting and color grading across all three parts. Ultra high definition, 8K, sharp focus, clean background.",
+ "scopePrefix": {
+  "character": "",
+  "scene": "无人空镜，画面内不出现任何人物与文字招牌。",
+  "prop": "单品展示，纯色背景，画内不出现手与人物。"
+ },
+ "scopePrefixEn": {
+  "character": "",
+  "scene": "Empty scene with no people, no human figures and no signage text anywhere in frame.",
+  "prop": "Single product display on a plain solid background, no hands and no people in frame."
+ },
+ "asset": {
+  "ratio": "4:3 (Standard)",
+  "megapixels": 1.5,
+  "steps": null
+ },
+ "video": {
+  "ratio": "9:16 (Portrait Widescreen)",
+  "megapixels": 0.8,
+  "steps": null,
+  "sec": 7
+ },
+ "layout": {
+  "_说明": "assetCellWidth=列宽(含列内留白)、assetCellHeight=行高、assetColumnGap=列间距、assetColumnHead=列标题区高度；kindOrder 决定列顺序",
+  "assetCellWidth": 1120,
+  "assetCellHeight": 560,
+  "assetColumnGap": 120,
+  "assetColumnHead": 140,
+  "kindOrder": [
+   "character",
+   "scene",
+   "prop"
+  ],
+  "videoCellGap": 60,
+  "refPoolX": -640,
+  "refRowGap": 470
+ },
+ "run": {
+  "assetTimeoutSec": 5400,
+  "videoTimeoutSec": 21600,
+  "pollSec": 3
+ }
+}

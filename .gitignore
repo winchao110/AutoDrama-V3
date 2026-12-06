@@ -1,0 +1,14 @@
+# Python / 运行期临时物
+__pycache__/
+*.py[cod]
+*.pyo
+
+# 技能跑起来产生的浏览器会话日志、临时工作流
+.playwright-cli/
+.pytest_cache/
+
+# 编辑器/系统
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
