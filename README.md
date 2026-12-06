@@ -94,14 +94,17 @@ git clone https://github.com/winchao110/ComfyUI-Drama3Panel.git
 ```bash
 $PY scripts/drama_v3.py probe                  # 探活 + 读面板设定 + 列蓝图（缺蓝图会自动装）
 $PY scripts/drama_v3.py blueprints --install   # 手动补装自带 3 份蓝图（只补缺的）
-$PY scripts/drama_v3.py assets  --board <项目>/board.json          # 建资产工作流，按开关决定跑不跑
+$PY scripts/drama_v3.py assets  --board <项目>/剧本/Post1board.json   # 建资产工作流，按开关决定跑不跑
+$PY scripts/drama_v3.py assets  --board <项目>/剧本/Post2board.json   # 第 2 部分（也可 --post 2）
 $PY scripts/drama_v3.py assets  --board ... --run-only             # 收用户手动跑出来的图 + 只补缺的
 $PY scripts/drama_v3.py videos  --board ...                        # 建视频工作流，按开关决定跑不跑
 $PY scripts/drama_v3.py videos  --board ... --run-only             # 只补缺的段
-$PY scripts/drama_v3.py show --file <剧名>_资产生成.json            # 把工作流铺到 ComfyUI 画布并居中
+$PY scripts/drama_v3.py show --file sun/<剧名>/<剧名>_Post1资产生成.json   # 把工作流铺到 ComfyUI 画布并居中（可带子目录）
+$PY scripts/drama_v3.py migrate --all                              # 老项目整理成 Post1/Post2 结构（带备份）
+$PY scripts/drama_v3.py wfmove                                     # 把 workflows 根上技能建的老工作流收进 sun/<剧名>/（--dry 先看）
 ```
 
-常用开关：`--project 剧名`、`--only 名字1,名字2`（只重跑这几个）、`--force`（全部重来，慎用）、
+常用开关：`--post N`（第几部分）、`--only 名字1,名字2`（只重跑这几个）、`--force`（全部重来，慎用）、
 `--asset-blueprint` / `--video-blueprint`（临时换蓝图）、`--no-show`（不碰浏览器）、`--debug`（每步调试输出）。
 
 ---
@@ -122,7 +125,30 @@ AutoDrama V3/
     └── show_canvas.py           # 把工作流铺到 ComfyUI 浏览器画布并居中（playwright-cli）
 ```
 
-产物都落在 `<ComfyUI>/output/<剧名>/`：`board.json`、`剧本.txt`、`提示词.txt`、`资产图/`、`视频/`、`工作流/`。
+产物都落在 `<ComfyUI>/output/<剧名>/`，**按「部分」分文件**，做第 2 部分不会覆盖第 1 部分：
+
+```
+<剧名>/
+├── 剧本/      Post1board.json  Post1剧本.txt  Post2board.json  Post2剧本.txt
+├── 提示词/    Post1提示词.txt  Post2提示词.txt
+├── 工作流/    Post1资产.json   Post1视频.json  Post2资产.json   Post2视频.json
+├── 资产图/    全剧共用（同名图只出一张）
+└── 视频/      全剧共用，文件名 PTxxExx 里带部分号
+```
+
+ComfyUI 那头的同一份工作流**按剧名分文件夹**放，一部剧一个夹，列表里不再几十个 json 混在一起：
+
+```
+<ComfyUI>/user/default/workflows/sun/<剧名>/
+├── <剧名>_Post1资产生成.json
+├── <剧名>_Post1视频生成.json
+└── <剧名>_Post2资产生成.json …
+```
+
+`--run-only` 读回时按「`sun/<剧名>/` → `workflows` 根（老位置）→ 项目 `工作流/`」三级找，老工作流也能接着跑。
+以前散在 workflows 根上的老文件，跑一次 `python scripts/drama_v3.py wfmove` 就会收进 `sun/<剧名>/`（只搬 `output` 下真有同名项目夹的，不碰你手存的工作流）。
+
+老布局（根下 `board.json` / `剧本.txt` / `提示词.txt`）跑一次 `assets` 或 `migrate --all` 会自动整理成上面这套，旧文件备份在项目里的 `_旧布局备份_*`。
 
 ---
 
@@ -141,7 +167,7 @@ AutoDrama V3/
 | 现象 | 处理 |
 |---|---|
 | `没找到名字带「生图默认」的蓝图` | 正常会自动补装；还报错就手动 `blueprints --install`，再确认 ComfyUI 的 userdata 可写 |
-| 画布没自动显示 | 缺 `playwright-cli` 或浏览器；工作流已写进 `workflows/`，用 `show --file` 重试或在 ComfyUI 左侧打开 |
+| 画布没自动显示 | 缺 `playwright-cli` 或浏览器；工作流已写进 `workflows/sun/<剧名>/`，用 `show --file sun/<剧名>/<剧名>_PostN资产生成.json` 重试或在 ComfyUI 左侧打开 |
 | 视频比设定长一点 | H3 的 `length` 必须满足 `≡ 5 mod 17`，实际时长会比 `sec` 多 0.08–0.67 秒，属正常 |
 | 面板没切到当前项目 | 面板只在建图时切「当前项目」，**不弹窗**；自己点顶部「短剧」按钮打开 |
 

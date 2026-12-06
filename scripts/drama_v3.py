@@ -18,6 +18,7 @@ import argparse
 import json
 import os
 import re
+import shutil
 import sys
 import time
 
@@ -238,11 +239,119 @@ def save_board(path: str, board: dict) -> None:
     os.replace(tmp, path)
 
 
-SCRIPT_TXT = "剧本.txt"
+# --------------------------------------------------------------------------- #
+# 目录布局（用户 2026-12-06 定的规范）
+#
+#   <剧名>/
+#     剧本/Post1剧本.txt     剧本/Post1board.json
+#     剧本/Post2剧本.txt     剧本/Post2board.json
+#     提示词/Post1提示词.txt  提示词/Post2提示词.txt
+#     工作流/Post1资产.json   工作流/Post1视频.json
+#     资产图/   视频/         ← 全剧共用（视频名 PTxxExx 里已经带部分号）
+#
+# 核心目的：做第 2 部分时绝不覆盖第 1 部分的剧本 / board / 提示词 / 工作流。
+# 老项目（根下 board.json / 剧本.txt / 提示词.txt）跑一次自动迁到这套结构。
+# --------------------------------------------------------------------------- #
+DIR_SCRIPT = "剧本"
+DIR_PROMPT = "提示词"
+DIR_WF = "工作流"
+SCRIPT_TXT = "剧本.txt"      # 仅老布局迁移时认这两个名字
 PROMPT_TXT = "提示词.txt"
 
+_POST_IN_NAME = re.compile(r"^post\s*(\d+)", re.I)
+
+
+def post_name(no) -> str:
+    """1 -> Post1。"""
+    return f"Post{max(1, int(no or 1))}"
+
+
+def post_no(val) -> int:
+    """Post2 / post2 / 2 -> 2；认不出 -> 0。"""
+    txt = str(val or "").strip()
+    if txt.isdigit():
+        return int(txt)
+    m = _POST_IN_NAME.match(txt)
+    return int(m.group(1)) if m else 0
+
+
+def board_path(project: str, post) -> str:
+    return os.path.join(project, DIR_SCRIPT, f"{post_name(post)}board.json")
+
+
+def script_path(project: str, post) -> str:
+    return os.path.join(project, DIR_SCRIPT, f"{post_name(post)}剧本.txt")
+
+
+def prompt_path(project: str, post) -> str:
+    return os.path.join(project, DIR_PROMPT, f"{post_name(post)}提示词.txt")
+
+
+def wf_path(project: str, stage: str, post) -> str:
+    """stage: 资产 / 视频。"""
+    return os.path.join(project, DIR_WF, f"{post_name(post)}{stage}.json")
+
+
+WF_SUBDIR = "sun"
+
+
+def wf_remote(project: str, wf_name: str) -> str:
+    """工作流写进 ComfyUI 时的相对路径：`sun/<剧名>/<文件名>`。
+
+    用户 2026-12-06 要求：技能存到 ComfyUI 的工作流统一放
+    `user/default/workflows/sun/<项目名>/`，一部剧一个文件夹 —— 别再全都摊在
+    workflows 根目录上（原来几十个 `某某剧_资产生成.json` 混在一起）。
+    实际落盘 = `<ComfyUI>/user/default/workflows/` + 这个相对路径。
+
+    老版本直接写在 workflows 根（`workflows/<剧名>_Post1资产生成.json`），
+    读取时仍认老位置（见 read_workflow），免得 --run-only 读不回以前建好的图。
+    """
+    name = os.path.basename(os.path.normpath(project))
+    return f"{WF_SUBDIR}/{name}/{wf_name}"
+
+
+def ensure_wf_dir(comfy, rel: str) -> None:
+    """先把 `user/default/workflows/sun/<剧名>/` 建好。
+
+    服务端 POST /userdata 未必替我们建目录，建不出来就跳过（真写失败会当场报错）。
+    多用户模式下 user 目录可能不是 default，取不到就静默跳过，不阻塞出图。
+    """
+    parent = os.path.dirname(rel)
+    if not parent:
+        return
+    try:
+        root = comfy.comfy_root()
+    except Exception:  # noqa: BLE001
+        return
+    if not root:
+        return
+    path = os.path.join(root, "user", "default", "workflows", *parent.split("/"))
+    try:
+        os.makedirs(path, exist_ok=True)
+    except OSError as err:  # noqa: BLE001
+        G.dbg("落盘", f"建工作流目录失败（不致命）：{path}：{err}")
+
+
+def read_workflow(comfy, project: str, wf_name: str, stage: str, post):
+    """按「sun/<剧名>/ > workflows 根 > 项目 工作流/ 」的顺序找已建好的工作流。"""
+    for rel in (wf_remote(project, wf_name), wf_name):
+        text = comfy.read_userdata("workflows", rel)
+        if text is not None:
+            G.dbg("读取", f"工作流命中 workflows/{rel}")
+            return text
+    local = wf_path(project, stage, post)
+    if os.path.isfile(local):
+        G.dbg("读取", f"工作流命中项目本地 {local}")
+        return open(local, "r", encoding="utf-8").read()
+    return None
+
+
+def _ensure_post_dirs(project: str) -> None:
+    for d in (DIR_SCRIPT, DIR_PROMPT, DIR_WF):
+        os.makedirs(os.path.join(project, d), exist_ok=True)
+
 # --------------------------------------------------------------------------- #
-# 分批做同一部剧：把新 board 合并进项目里已有的 board.json
+# 分批做同一部剧：各部分独立 board，共用资产（见 merge_into_project）
 # --------------------------------------------------------------------------- #
 KIND_PREFIX = {"character": "c", "scene": "s", "prop": "p"}
 
@@ -309,46 +418,65 @@ def normalize_segment_ids(board: dict, project: str = None, start_ep: int = None
     return board
 
 
-def merge_into_project(board: dict, project: str) -> dict:
-    """项目里已经有 board.json 时，把这次这份合并进去（用户 2026-12-05 的要求）。
+def merge_into_project(board: dict, project: str, post=None) -> dict:
+    """把「同一部剧的其他部分」的资产继承过来（资产共用），段落各归各部分。
 
-    规则：
-    - **资产按 name 复用**：同名资产沿用旧 id、旧提示词、旧图，不重跑；
-      新资产补一个不冲突的 id（c4 / s2 / p1…），并把 refs 里的旧 id 映射过去。
-    - **段落归下一部分**：ep+1，段内从 E01 重新起号（PT02E01、PT02E02…）。
-    - **剧本原文追加**：末尾接一段带「（第N部分）」标记的新正文。
-    - 已有视频文件不受影响，videos 阶段会自动跳过。
+    用户 2026-12-06 改结构后的语义：
+    - **每部分一份 board**（`剧本/Post1board.json`、`剧本/Post2board.json`），
+      第二部分的段落绝不写进第一部分的 board，反之亦然。
+    - 资产图全剧共用（`资产图/<名字>.png`）：同名资产沿用旧部分的 id / 提示词 / 图，
+      不重跑；新资产补一个不冲突的 id（c4 / s2 / p1…），refs 映射过去。
+    - settings / style / title / auto 这类「本剧级」的东西，本部分没写就继承别处的。
+    - 段落编号一律按部分号起：`PT02E01`、`PT02E02`…（视频文件名就是它）。
 
-    想彻底重做一部剧（不要历史）时加 `--fresh`，就不调这个函数。
+    只想重做某一部分时加 `--fresh` 就不调这个函数。
     """
-    old_path = os.path.join(project, "board.json")
-    normalize_segment_ids(board)          # 本批先按第 1 部分编号（PT01E01…）
-    if not os.path.isfile(old_path):
-        G.dbg("合并", "项目里还没有 board.json，按第一批处理")
-        return board
-    try:
-        with open(old_path, "r", encoding="utf-8") as fh:
-            old = json.load(fh)
-    except Exception as err:  # noqa: BLE001
-        G.dbg("合并", f"旧 board 读不了（{err}），按第一批处理")
+    post = post_no(post) or post_no(board.get("post")) or 1
+    board["post"] = post
+    normalize_segment_ids(board, project, start_ep=post)
+
+    others, seen = [], set()
+    d = os.path.join(project, DIR_SCRIPT)
+    if os.path.isdir(d):
+        for f in sorted(os.listdir(d)):
+            m = re.match(r"^(post\s*\d+)board\.json$", f, re.I)
+            if not m or post_no(m.group(1)) == post:
+                continue
+            try:
+                with open(os.path.join(d, f), "r", encoding="utf-8") as fh:
+                    others.append(json.load(fh))
+                seen.add(post_no(m.group(1)))
+            except Exception as err:  # noqa: BLE001
+                G.dbg("合并", f"{f} 读不了：{err}")
+    root_board = os.path.join(project, "board.json")
+    if post != 1 and os.path.isfile(root_board):
+        try:
+            with open(root_board, "r", encoding="utf-8") as fh:
+                others.append(json.load(fh))
+            seen.add(1)
+        except Exception:  # noqa: BLE001
+            pass
+
+    if not others:
+        G.dbg("合并", f"还没有别的部分，Post{post} 按第一批处理")
         return board
 
-    old_assets = list(old.get("assets") or [])
-    old_segs = list(old.get("segments") or [])
-    normalize_segment_ids(old, project)   # 老项目 P01 → PT01E01，视频文件跟着改名
-    if not old_assets and not old_segs:
-        G.dbg("合并", "旧 board 是空的，按第一批处理")
-        return board
-
-    by_name = {a.get("name"): a for a in old_assets}
-    used_ids = {a.get("id") for a in old_assets if a.get("id")}
+    all_assets = [a for ob in others for a in (ob.get("assets") or [])]
+    by_name = {}
+    for a in all_assets:
+        if a.get("name"):
+            by_name.setdefault(a["name"], a)
+    used_ids = {a.get("id") for a in all_assets if a.get("id")}
     id_map, added = {}, []
     for a in board.get("assets") or []:
         hit = by_name.get(a.get("name"))
         if hit:
             id_map[a.get("id")] = hit.get("id")
-            if not (hit.get("prompt") or "").strip() and (a.get("prompt") or "").strip():
-                hit["prompt"] = a["prompt"]
+            # 图共用：文件路径照旧部分的写，提示词本部分有自己的就用自己的
+            if hit.get("file"):
+                a["file"] = hit["file"]
+            if not (a.get("prompt") or "").strip() and (hit.get("prompt") or "").strip():
+                a["prompt"] = hit["prompt"]
             continue
         old_id = a.get("id") or ""
         aid = old_id
@@ -357,45 +485,31 @@ def merge_into_project(board: dict, project: str) -> dict:
         id_map[old_id] = aid
         a["id"] = aid
         used_ids.add(aid)
-        old_assets.append(a)
         added.append(f"{aid} {a.get('name')}")
 
-    new_segs = []
-    if board.get("segments"):
-        ep = max([s.get("ep") or 1 for s in old_segs] + [1]) + 1
-        for i, s in enumerate(board["segments"]):
-            s["id"] = seg_id(ep, i + 1)   # PT02E01、PT02E02…
-            s["ep"] = ep
-            s["refs"] = [id_map.get(r, r) for r in (s.get("refs") or [])]
-            new_segs.append(s)
-        print(f"分批合并：本批 {len(new_segs)} 段，"
-              f"编号 {seg_id(ep, 1)}…{seg_id(ep, len(new_segs))}（第{ep}部分）")
+    for s in board.get("segments") or []:
+        s["refs"] = [id_map.get(r, r) for r in (s.get("refs") or [])]
 
-    merged = dict(old)
-    merged["name"] = old.get("name") or board.get("name")
-    merged["title"] = old.get("title") or board.get("title")
-    merged["style"] = board.get("style") or old.get("style")
-    merged["assets"] = old_assets
-    merged["segments"] = old_segs + new_segs
-    if board.get("params"):
-        merged["params"] = board["params"]
+    def _inherit(key):
+        if board.get(key):
+            return
+        for ob in others:
+            if ob.get(key):
+                board[key] = ob[key]
+                return
 
-    add_script = (board.get("script") or "").strip()
-    if add_script:
-        base = (old.get("script") or "").rstrip()
-        if add_script not in base:
-            label = f"（第{max([s.get('ep') or 1 for s in new_segs] + [1])}部分）" if new_segs else ""
-            merged["script"] = (base + f"\n\n---\n\n{label}\n\n" + add_script).strip()
+    for key in ("settings", "style", "title", "auto"):
+        _inherit(key)
 
-    print(f"分批合并：资产 {len(old_assets)} 个"
-          + (f"（新增 {'、'.join(added)}）" if added else "（全部复用）")
-          + f"，段落 {len(merged['segments'])} 段（本批新增 {len(new_segs)}）")
-    G.dbg("合并", f"旧 {len(old_segs)} 段 + 新 {len(new_segs)} 段 -> {len(merged['segments'])} 段")
+    print(f"分批合并：资产 {len(board.get('assets') or [])} 个"
+          + (f"（新增 {'、'.join(added)}）" if added else "（全部复用已有图）")
+          + f"，本部分 {len(board.get('segments') or [])} 段"
+          + (f"，已看过 {len(seen)} 个部分" if seen else ""))
+    G.dbg("合并", f"Post{post}：资产复用 {len(id_map) - len(added)}，新增 {len(added)}")
 
-    # 运行时字段（记忆 / 语言）别在合并时丢了：丢了会退回蓝图默认（资产 9:16）
-    merged["_prefs"] = board.get("_prefs") or {}
-    merged["_lang"] = resolve_lang(merged, merged["_prefs"])
-    return merged
+    board["_prefs"] = board.get("_prefs") or {}
+    board["_lang"] = resolve_lang(board, board["_prefs"])
+    return board
 
 
 def _write_if_changed(path: str, text: str) -> bool:
@@ -433,6 +547,70 @@ def _migrate_legacy(project: str) -> None:
             G.dbg("迁移", f"{f} -> {os.path.basename(new)}")
         except OSError as err:  # noqa: PERF203
             G.dbg("迁移", f"{f} 改名失败：{err}")
+
+
+def migrate_project(project: str, quiet: bool = False) -> bool:
+    """老布局 -> 新布局（按 Post1 归档）。跑一次就够，重复跑无副作用。
+
+    根下  board.json / 剧本.txt / 剧本_02.txt / 提示词.txt / 工作流/资产.json
+        -> 剧本/Post1board.json / 剧本/Post1剧本.txt / 剧本/Post2剧本.txt
+           / 提示词/Post1提示词.txt / 工作流/Post1资产.json
+    搬之前先把这些文件复制到 `_旧布局备份_<时间戳>/`（保留相对路径），能回滚。
+    """
+    root_board = os.path.join(project, "board.json")
+    if not os.path.isfile(root_board):
+        return False
+    _ensure_post_dirs(project)
+    bak = os.path.join(project, "_旧布局备份_" + time.strftime("%Y%m%d_%H%M%S"))
+
+    moves = []
+
+    def _plan(src, dst):
+        if os.path.isfile(src):
+            moves.append((src, dst))
+
+    _plan(root_board, board_path(project, 1))
+    try:
+        names = sorted(os.listdir(project))
+    except OSError:
+        names = []
+    for f in names:
+        low = f.lower()
+        if not low.startswith("剧本") or not low.endswith((".txt", ".md")):
+            continue
+        tail = os.path.splitext(f)[0][2:].strip("_- .")
+        no = int(tail) if tail.isdigit() else 1
+        _plan(os.path.join(project, f), script_path(project, no))
+    _plan(os.path.join(project, PROMPT_TXT), prompt_path(project, 1))
+    _plan(os.path.join(project, "资产提示词.md"), prompt_path(project, 1))
+    _plan(os.path.join(project, DIR_WF, "资产.json"), wf_path(project, "资产", 1))
+    _plan(os.path.join(project, DIR_WF, "视频.json"), wf_path(project, "视频", 1))
+
+    done = []
+    for src, dst in moves:
+        if os.path.isfile(dst):
+            G.dbg("迁移", f"{os.path.relpath(dst, project)} 已存在，跳过 {os.path.basename(src)}")
+            continue
+        rel = os.path.relpath(src, project)
+        try:
+            bdst = os.path.join(bak, rel)
+            os.makedirs(os.path.dirname(bdst), exist_ok=True)
+            shutil.copy2(src, bdst)
+        except OSError as err:
+            G.dbg("迁移", f"备份 {rel} 失败：{err}（不搬它，免得丢）")
+            continue
+        try:
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            os.replace(src, dst)
+            done.append(rel)
+        except OSError as err:
+            G.dbg("迁移", f"{rel} 搬不动：{err}")
+
+    if done and not quiet:
+        print(f"项目整理成新结构：{len(done)} 个文件归到 {DIR_SCRIPT}/ {DIR_PROMPT}/ {DIR_WF}/"
+              f"（旧文件已备份在 {os.path.basename(bak)}/）")
+    G.dbg("迁移", f"搬了 {len(done)} 个，备份目录 {os.path.basename(bak)}")
+    return bool(done)
 
 
 def _prompt_doc(board: dict) -> str:
@@ -476,33 +654,28 @@ def _prompt_doc(board: dict) -> str:
 
 
 def write_project_docs(project: str, board: dict) -> None:
-    """把剧本 / 提示词 / 设定落成文件 —— 短剧面板读的就是这堆文件。
+    """把这一部分的剧本 / 提示词落成文件 —— 短剧面板读的就是这堆文件。
 
-    面板不看 board 内部结构，只看目录：剧本.txt、提示词.txt、资产图/、视频/。
-    所以这里是「技能产物 → 面板」的唯一接口，写完面板 2 秒内就会刷出来。
+    路径按部分分开：`剧本/Post2剧本.txt`、`提示词/Post2提示词.txt`，
+    做第二部分绝不覆盖第一部分。资产图 / 视频 是全剧共用，不在这里管。
     幂等：内容没变不动文件，免得面板以为一直在更新。
     """
+    post = post_no(board.get("post")) or 1
+    _ensure_post_dirs(project)
     _migrate_legacy(project)
 
-    # 剧本：已有 剧本.txt / 剧本_02.txt 说明用户在维护分集，别覆盖
+    # 剧本：这一部分已经有文件就不覆盖（用户在面板里改过的正文优先）
+    spath = script_path(project, post)
     script = (board.get("script") or "").strip()
-    if script and not any(f.startswith("剧本") and f.lower().endswith((".txt", ".md"))
-                          for f in os.listdir(project)):
-        _write_if_changed(os.path.join(project, SCRIPT_TXT), board["script"].strip() + "\n")
+    if script and not os.path.isfile(spath):
+        _write_if_changed(spath, board["script"].strip() + "\n")
+        G.dbg("面板", f"已写 {os.path.basename(spath)}")
 
-    changed = _write_if_changed(os.path.join(project, PROMPT_TXT), _prompt_doc(board))
+    pth = prompt_path(project, post)
+    changed = _write_if_changed(pth, _prompt_doc(board))
     if changed:
-        G.dbg("面板", f"已写 {PROMPT_TXT}（{len(board.get('assets') or [])} 个资产，"
+        G.dbg("面板", f"已写 {os.path.basename(pth)}（{len(board.get('assets') or [])} 个资产，"
                      f"{len(board.get('segments') or [])} 段）")
-
-    # 旧格式合并进 提示词.txt 之后清掉，免得面板里出现两份提示词
-    legacy = os.path.join(project, "资产提示词.md")
-    if os.path.isfile(legacy) and os.path.isfile(os.path.join(project, PROMPT_TXT)):
-        try:
-            os.remove(legacy)
-            G.dbg("迁移", "资产提示词.md 已并入 提示词.txt，删掉旧文件")
-        except OSError as err:
-            G.dbg("迁移", f"旧文件删不掉：{err}")
 
     # 实际用的参数写进 settings，面板显示的才是真跑的值
     def _mp(v):
@@ -537,7 +710,8 @@ def write_project_docs(project: str, board: dict) -> None:
         bp_all[kind] = cur
     board["params"] = bp_all
 
-    G.dbg("面板", f"已写 {project} 下的 {SCRIPT_TXT} / {PROMPT_TXT}，设定 {st}")
+    G.dbg("面板", f"已写 {project} 下 {DIR_SCRIPT}/{os.path.basename(spath)}、"
+                  f"{DIR_PROMPT}/{os.path.basename(pth)}，设定 {st}")
 
 
 def _ensure_dirs(base: str, names) -> None:
@@ -751,15 +925,23 @@ def collect_outputs(comfy: G.Comfy, entries) -> dict:
     return found
 
 
-def save_workflow_copy(comfy: G.Comfy, wf: dict, wf_name: str, project: str, stage: str) -> tuple:
-    """写进 ComfyUI 工作流目录（画布列表能打开），同时在项目里留一份。"""
+def save_workflow_copy(comfy: G.Comfy, wf: dict, wf_name: str, project: str, stage: str,
+                       post=1) -> tuple:
+    """写进 ComfyUI 工作流目录（画布列表能打开），同时在项目里留一份。
+
+    ComfyUI 那边按剧名分文件夹：`workflows/sun/<剧名>/<文件名>`（用户 2026-12-06 要求）。
+    项目里那份按部分命名：`工作流/Post1资产.json`、`工作流/Post2视频.json`，
+    做第 2 部分不会盖掉第 1 部分的工作流。
+    """
     text = json.dumps(wf, ensure_ascii=False, indent=1)
-    remote = comfy.write_userdata("workflows", wf_name, text, overwrite=True)
-    local = os.path.join(project, "工作流", f"{stage}.json")
+    rel = wf_remote(project, wf_name)
+    ensure_wf_dir(comfy, rel)
+    remote = comfy.write_userdata("workflows", rel, text, overwrite=True)
+    local = wf_path(project, stage, post)
     os.makedirs(os.path.dirname(local), exist_ok=True)
     with open(local, "w", encoding="utf-8") as fh:
         fh.write(text)
-    G.dbg("落盘", f"工作流 -> ComfyUI workflows/{wf_name}（{remote}）+ {local}")
+    G.dbg("落盘", f"工作流 -> ComfyUI workflows/{rel}（{remote}）+ {local}")
     return local
 
 
@@ -887,18 +1069,20 @@ def focus_drama_panel(args, title: str) -> bool:
         return False
 
 
-def show_on_canvas(args, wf_name: str, title: str = None) -> dict:
+def show_on_canvas(args, wf_rel: str, title: str = None) -> dict:
     """把刚写好的工作流铺到 ComfyUI 画布上（新建一个工作流标签直接显示）。
 
+    wf_rel 是 workflows 目录里的相对路径（`sun/<剧名>/xxx.json`），子目录能直接打开。
     失败不致命：工作流已经写进 workflows 目录，用户仍能在左侧列表里点开。
     """
     if getattr(args, "no_show", False):
         G.dbg("画布", "指定了 --no-show，跳过")
         return {}
+    wf_name = os.path.basename(wf_rel)
     try:
         import show_canvas
         tab = title or getattr(args, "title", None) or wf_name.replace(".json", "")
-        info = show_canvas.show(args.addr, wf_name, tab)
+        info = show_canvas.show(args.addr, wf_rel, tab)
         view = info.get("view") or {}
         where = "当前标签" if info.get("reused") else "新标签"
         print(f"画布已铺好（{where}）：{wf_name.replace('.json', '')}"
@@ -912,7 +1096,7 @@ def show_on_canvas(args, wf_name: str, title: str = None) -> dict:
             print(f"  当前登录地址：{getattr(args, 'addr', 'http://127.0.0.1:8188')}")
         else:
             print(f"（画布自动显示没成功：{text}")
-            print(f"  工作流已在 workflows/{wf_name}，可在 ComfyUI 左侧工作流列表里打开）")
+            print(f"  工作流已在 workflows/{wf_rel}，可在 ComfyUI 左侧工作流列表里打开）")
         return {}
 
 
@@ -940,6 +1124,13 @@ def cmd_probe(args) -> int:
     # 建图用哪份蓝图：面板设定优先，没有才用 defaults.json 的兜底名
     print(f"生成蓝图（面板设置）：资产 {pst.get('assetBlueprint') or DEFAULTS.get('assetBlueprint', '-')}"
           f" · 视频 {pst.get('videoBlueprint') or DEFAULTS.get('videoBlueprint', '-')}")
+    # 两段式：面板勾了「使用二采」就拆成一采 / 二采两张图，建图前先让 agent 看到
+    two = second_conf({"settings": pst})
+    print(f"两段式（面板设置）：{'开' if two['use'] else '关'}"
+          + (f" · 自动二采={'开' if two['auto'] else '关'}"
+             f" · 一采 {two['bp_first']} {two['mp_first']}MP"
+             f" · 二采 {two['bp_second']} {two['mp_second']}MP/{two['steps_second']}步"
+             f"/强度{two['refine']}" if two["use"] else ""))
     ratios = comfy.ratios()
     print(f"可选画幅：{ratios}")
     try:
@@ -949,7 +1140,7 @@ def cmd_probe(args) -> int:
         return 1
     if not blueprints:
         # 第一次用：ComfyUI 里一个自定义蓝图都没有 → 直接把自带的 3 份装进去
-        print("自定义蓝图：0 个，先装技能自带的 3 份…")
+        print(f"自定义蓝图：0 个，先装技能自带的 {len(G.list_blueprint_files())} 份…")
         try:
             installed = G.install_blueprints(comfy)
             print(f"已装：{installed}（装到 user/default/subgraphs，页面刷新可见）")
@@ -979,6 +1170,13 @@ def cmd_probe(args) -> int:
     # 面板设定要用的蓝图在不在这台 ComfyUI 里：缺了提前说，别等建图时才报错
     names = [bp.name for bp in blueprints]
     norm = lambda s: "".join(str(s).split()).lower()  # noqa: E731
+    if two["use"]:
+        for label, want in (("一采", two["bp_first"]), ("二采", two["bp_second"])):
+            hit = any(norm(want) == norm(n) or norm(want) in norm(n) or norm(n) in norm(want)
+                      for n in names)
+            if not hit:
+                print(f"  ⚠ 两段式的{label}蓝图「{want}」这台 ComfyUI 里没有；"
+                      f"跑 videos 会自动补装技能自带的 {len(G.list_blueprint_files())} 份")
     for label, want in (("资产", want_a), ("视频", want_v)):
         if not want:
             continue
@@ -986,7 +1184,7 @@ def cmd_probe(args) -> int:
                   for n in names)
         if not hit:
             print(f"  ⚠ 面板设置的{label}蓝图「{want}」这台 ComfyUI 里没有；"
-                  f"跑 assets / videos 会自动补装技能自带的 3 份")
+                  f"跑 assets / videos 会自动补装技能自带的 {len(G.list_blueprint_files())} 份")
     return 0
 
 
@@ -1026,15 +1224,25 @@ def blueprint_hint(board: dict, want: str, args) -> tuple:
     return "", "名字关键词"
 
 
-def _prepare(comfy: G.Comfy, args, want: str, board: dict = None):
-    """探活 -> 蓝图 -> 选中资产/视频蓝图（缺了就自动装一次）。"""
+def _prepare(comfy: G.Comfy, args, want: str, board: dict = None,
+             hint_override: str = None, loose_override: str = None):
+    """探活 -> 蓝图 -> 选中资产/视频蓝图（缺了就自动装一次）。
+
+    hint_override / loose_override 给两段式用：直接点名「MinimaxH3star7一采」，
+    不走面板的 videoBlueprint（那个是单段式那份）。
+    """
     comfy.ping()
     blueprints = G.discover_blueprints(comfy)
     keyword = "生图默认" if want == "asset" else "视频默认"
     loose = "生图" if want == "asset" else "视频"
     hint, src = blueprint_hint(board or {}, want, args)
+    if hint_override:
+        hint, src = hint_override.strip(), "二采设置"
+        loose = loose_override or loose
+        keyword = loose
+    n_bp = len(G.list_blueprint_files()) if hasattr(G, "list_blueprint_files") else 5
     if not blueprints and args.auto_install:
-        print("ComfyUI 里没有自定义蓝图，先装技能自带的 3 份…")
+        print(f"ComfyUI 里没有自定义蓝图，先装技能自带的 {n_bp} 份…")
         G.install_blueprints(comfy)
         blueprints = G.discover_blueprints(comfy)
     if hint:
@@ -1047,13 +1255,13 @@ def _prepare(comfy: G.Comfy, args, want: str, board: dict = None):
             # 补装技能自带的 3 份再选一次，保证第一次运行不会卡在缺蓝图。
             if not args.auto_install:
                 raise
-            print(f"没有名为「{hint}」的蓝图，先装技能自带的 3 份再试…")
+            print(f"没有名为「{hint}」的蓝图，先装技能自带的 {n_bp} 份再试…")
             G.install_blueprints(comfy)
             blueprints = G.discover_blueprints(comfy)
             return G.pick_blueprint(blueprints, loose, hint)
     hits = [b for b in blueprints if keyword in b.name] or [b for b in blueprints if loose in b.name]
     if not hits and args.auto_install:
-        print("ComfyUI 里没有名字对得上的蓝图，先装技能自带的 3 份…")
+        print(f"ComfyUI 里没有名字对得上的蓝图，先装技能自带的 {n_bp} 份…")
         G.install_blueprints(comfy)
         blueprints = G.discover_blueprints(comfy)
         hits = [b for b in blueprints if keyword in b.name] or [b for b in blueprints if loose in b.name]
@@ -1065,9 +1273,15 @@ def _prepare(comfy: G.Comfy, args, want: str, board: dict = None):
 
 
 def save_both(args_board: str, project: str, board: dict) -> None:
-    """合并/归一后的 board 同时写回 --board 和项目里的 board.json（面板读的是后者）。"""
+    """把归一后的 board 写回两处：`--board` 那份，和项目里这一部分的 board。
+
+    `--board` 常在项目外（工作区里那本草稿），项目里那份才是面板读的；
+    按部分分开写（`剧本/Post2board.json`），不会覆盖别的部分。
+    """
     save_board(args_board, board)
-    proj = os.path.join(project, "board.json")
+    post = post_no(board.get("post")) or 1
+    _ensure_post_dirs(project)
+    proj = board_path(project, post)
     if os.path.abspath(proj) != os.path.abspath(args_board):
         save_board(proj, board)
 
@@ -1134,13 +1348,19 @@ def settle_from_output(comfy, title: str, subdir: str, names, dest_dir: str,
         return {}
 
     got = {}
-    for name in names:
+    # 两段式：二采成片存成 <段id>_二采.mp4，一采预览是 _一采.mp4（不算成片）。
+    # 只收视频时把 _二采 也当目标名；资产图不涉及。
+    name_stems = ((n, f"{n}_二采") if subdir == "视频" else (n,) for n in names)
+    for name, stems in zip(names, name_stems):
         # 项目里已经有成品就不再动它
         have = None
-        for ext in exts:
-            d = os.path.join(dest_dir, f"{name}{ext}")
-            if os.path.isfile(d) and os.path.getsize(d) >= min_size:
-                have = d
+        for stem in stems:
+            for ext in exts:
+                d = os.path.join(dest_dir, f"{stem}{ext}")
+                if os.path.isfile(d) and os.path.getsize(d) >= min_size:
+                    have = d
+                    break
+            if have:
                 break
         if have:
             got[name] = have
@@ -1200,14 +1420,14 @@ def report_collect(comfy, board, project: str, stage: str) -> int:
     return 0 if not missing else 2
 
 
-def print_gate(board, stage: str, wf_name: str, count: int, project: str) -> int:
+def print_gate(board, stage: str, wf_rel: str, count: int, project: str) -> int:
     """自动开关没勾：工作流建好就停，把决定权交给用户。"""
     label = "资产" if stage == "assets" else "视频"
     print(f"== 工作流建好了，等你审核{label}提示词 ==")
     print(json.dumps({
         "ok": True, "stage": stage, "waiting": True, "auto": False,
         "project": project, "count": count,
-        "workflow": wf_name.replace(".json", ""),
+        "workflow": wf_rel.replace(".json", ""),
         "next": f"用户说继续后再跑：{stage} --board <board.json> --run-only"
                 f"（他要是已经在画布上点过运行，这一步会先把成品收进来，只补缺的）",
     }, ensure_ascii=False, indent=1))
@@ -1222,14 +1442,26 @@ def cmd_assets(args) -> int:
     _ensure_dirs(project, ["资产图", "工作流"])
     if getattr(args, "collect", False):
         return report_collect(comfy, board, project, "assets")
+    # 老项目先按新结构整理（根下 board.json -> 剧本/Post1board.json，旧文件有备份）
+    migrate_project(project)
     board = inherit_project_flags(board, project)
-    # --board 指的就是项目自己的 board.json 时**不能再合并**：那就等于把这份 board
-    # 合并进它自己，段落会整批复制成「第二部分」（2026-12-04 实测踩过，16 段）。
-    same_file = os.path.abspath(args.board) == os.path.abspath(os.path.join(project, "board.json"))
+    # 部分号：命令行 --post > board 里写的 post > --board 文件名里的 PostN > 第 1 部分
+    post = post_no(getattr(args, "post", "") or board.get("post")
+                   or os.path.basename(args.board) or "") or 1
+    board["post"] = post
+    target_board = board_path(project, post)
+    if not os.path.isfile(os.path.abspath(args.board)):
+        # --board 指的老 board.json 刚被迁移搬进 剧本/ 了，别再往根目录写一份回去
+        G.dbg("迁移", f"--board 已随迁移搬走，改写 {target_board}")
+        args.board = target_board
+    G.dbg("部分", f"Post{post} -> {os.path.relpath(target_board, project)}")
+    # --board 指的就是这一部分的项目 board 时不能再合并：那就等于把这份 board 和自己合并，
+    # 段落会整批复制成「下一部分」（2026-12-04 实测踩过，16 段）。
+    same_file = os.path.abspath(args.board) == os.path.abspath(target_board)
     if not getattr(args, "fresh", False) and not same_file:
-        board = merge_into_project(board, project)
+        board = merge_into_project(board, project, post)
     else:
-        normalize_segment_ids(board, project)
+        normalize_segment_ids(board, project, start_ep=post)
 
     bp = _prepare(comfy, args, "asset", board)
     print(f"资产蓝图：{bp.name}（{len(bp.sg.get('nodes') or [])} 节点）")
@@ -1283,18 +1515,16 @@ def cmd_assets(args) -> int:
     write_project_docs(project, board)
     save_both(args.board, project, board)
 
-    wf_name = f"{board['title']}_资产生成.json"
+    wf_name = f"{board['title']}_Post{post}资产生成.json"
+    wf_rel = wf_remote(project, wf_name)
     if args.run_only:
-        text = comfy.read_userdata("workflows", wf_name)
+        text = read_workflow(comfy, project, wf_name, "资产", post)
         if text is None:
-            local = os.path.join(project, "工作流", "资产.json")
-            if not os.path.isfile(local):
-                raise G.ComfyError(f"找不到已建好的 {wf_name}，先不带 --run-only 跑一次")
-            text = open(local, "r", encoding="utf-8").read()
+            raise G.ComfyError(f"找不到已建好的 {wf_rel}，先不带 --run-only 跑一次")
         wf = json.loads(text)
     else:
         wf = G.build_asset_workflow(bp, board["title"], board["assets"], params, DEFAULTS["layout"])
-        save_workflow_copy(comfy, wf, wf_name, project, "资产")
+        save_workflow_copy(comfy, wf, wf_name, project, "资产", post)
 
     oi = comfy.object_info()
     api, node_map = G.expand_workflow(wf, return_map=True)
@@ -1309,7 +1539,7 @@ def cmd_assets(args) -> int:
     save_api = {u["name"]: node_map[u["save"]] for u in units}
     G.dbg("校验", f"API 节点 {len(api)} 个，执行单元 {len(units)} 个，顺序："
                   + " → ".join(u["name"] for u in units))
-    shown = show_on_canvas(args, wf_name)
+    shown = show_on_canvas(args, wf_rel)
     focus_drama_panel(args, board["title"] or board["name"])
     if shown.get("client_id"):
         # 用画布那个前端自己的 client_id 提交：任务才会算在「当前标签」头上，
@@ -1319,14 +1549,14 @@ def cmd_assets(args) -> int:
 
     if args.dry:
         print(json.dumps({"ok": True, "stage": "assets", "dry": True,
-                          "workflow": os.path.join(project, "工作流", "资产.json"),
+                          "workflow": wf_path(project, "资产", post),
                           "api_nodes": len(api), "assets": len(board["assets"])}, ensure_ascii=False))
         return 0
 
     # 自动开关没勾 → 建完就停，等用户看提示词（用户 2026-12-04 的新流程）。
     # 想跳过这个闸门直接跑，用 --run-only。
     if not auto_flag(board, "asset") and not args.run_only:
-        return print_gate(board, "assets", wf_name, len(board["assets"]), project)
+        return print_gate(board, "assets", wf_rel, len(board["assets"]), project)
 
     # 用户可能在画布上自己点过运行 —— 先把 output 里已有的收进来，别重跑
     got = settle_from_output(comfy, board["title"], "资产图",
@@ -1396,10 +1626,388 @@ def cmd_assets(args) -> int:
     return 0 if summary["ok"] else 2
 
 
+# --------------------------------------------------------------------------- #
+# 两段式视频：一采只存 latent，全部跑完再批量二采
+#
+# 面板「二采设置」决定走不走这条路：
+#   使用二采 = true  → 视频阶段拆成两张工作流（<剧名>_PostN一采 / _PostN二采）
+#   自动二采 = true  → 一采全部跑完自动接着跑二采
+#   自动二采 = false → 一采跑完停下，用户说继续才跑 `videos --stage second`
+# --------------------------------------------------------------------------- #
+SECOND_DEFAULTS = {
+    "useSecondPass": False,
+    "autoSecondPass": False,
+    "firstPassBlueprint": "MinimaxH3star7一采",
+    "secondPassBlueprint": "MinimaxH3star7二采",
+    "firstPassMP": 0.4,
+    "secondPassMP": 0.8,
+    "secondPassSteps": 2,
+    "refineStrength": 0.3,
+}
+
+
+def _as_bool(val, dflt=False) -> bool:
+    if isinstance(val, bool):
+        return val
+    if isinstance(val, (int, float)):
+        return bool(val)
+    if isinstance(val, str):
+        return val.strip().lower() in ("1", "true", "on", "yes", "y")
+    return dflt
+
+
+def second_conf(board: dict) -> dict:
+    """读面板「二采设置」。
+
+    优先级跟画幅 / 语言一致：**本项目 board.settings > 全局记忆 > 内置默认**，
+    这样用户在新项目里没写过这几项时，也照他上次在面板上勾的那套走。
+    面板存的是 bool / 数字，手改 board 可能是字符串，两种都认。
+    """
+    st = dict(board.get("settings") or {})
+    prefs = board.get("_prefs")
+    if not isinstance(prefs, dict) or not prefs:
+        prefs = load_user_prefs().get("settings") or {}
+
+    def raw(key):
+        val = st.get(key)
+        if val is None or (isinstance(val, str) and not val.strip()):
+            val = prefs.get(key)
+        return SECOND_DEFAULTS[key] if val is None else val
+
+    def num(key):
+        try:
+            return float(raw(key))
+        except (TypeError, ValueError):
+            return float(SECOND_DEFAULTS[key])
+
+    def name(key):
+        val = raw(key)
+        return val.strip() if isinstance(val, str) and val.strip() else SECOND_DEFAULTS[key]
+
+    return {
+        "use": _as_bool(raw("useSecondPass"), SECOND_DEFAULTS["useSecondPass"]),
+        "auto": _as_bool(raw("autoSecondPass"), SECOND_DEFAULTS["autoSecondPass"]),
+        "bp_first": name("firstPassBlueprint"),
+        "bp_second": name("secondPassBlueprint"),
+        "mp_first": num("firstPassMP"),
+        "mp_second": num("secondPassMP"),
+        "steps_second": max(1, int(round(num("secondPassSteps")))),
+        "refine": num("refineStrength"),
+    }
+
+
+def latent_file(project: str, sid: str) -> str:
+    """一采 latent 文件：`output/<剧名>/latent/<段id>.avlatent`。"""
+    return os.path.join(project, "latent", f"{sid}.avlatent")
+
+
+def latent_ready(project: str, sid: str) -> bool:
+    path = latent_file(project, sid)
+    return os.path.isfile(path) and os.path.getsize(path) > 1024
+
+
+def video_ready(project: str, sid: str) -> bool:
+    # 两段式二采保存名带 _二采（一采存的是 <sid>_一采.mp4，不能算成片）；
+    # 同时认老的 <sid>.mp4，单段式和旧项目不受影响。
+    for ext in (".mp4", ".webm", ".mov"):
+        for stem in (f"{sid}_二采", sid):
+            path = os.path.join(project, "视频", f"{stem}{ext}")
+            if os.path.isfile(path) and os.path.getsize(path) > 20000:
+                return True
+    return False
+
+
+def print_second_gate(board, project: str, post: int, wf_rel: str, done: int, total: int) -> int:
+    """一采全部跑完、但没勾「自动二采」：停下来等用户说继续。"""
+    print("== 一采全部跑完，等你决定要不要二采 ==")
+    print(json.dumps({
+        "ok": True, "stage": "second", "waiting": True, "pass": "first",
+        "project": project, "post": f"Post{post}",
+        "latent": os.path.join(project, "latent"),
+        "done": done, "total": total,
+        "workflow": wf_rel,
+        "next": "用户说继续二采后再跑：videos --board <board.json> --stage second"
+                "（只跑二采：读 latent → 放大 → 出片；勾了「自动二采」的话这一步会自动做）",
+    }, ensure_ascii=False, indent=1))
+    return 0
+
+
+def _video_assets(board: dict, project: str) -> tuple:
+    """视频/二采都要的资产图检查：返回 (assets_by_id, image_names)，缺图直接报错。"""
+    assets_by_id = {a["id"]: a for a in board["assets"]}
+    image_names, missing = {}, []
+    for asset in board["assets"]:
+        hit = ""
+        for ext in (".png", ".jpg", ".jpeg", ".webp"):
+            cand = os.path.join(project, "资产图", f"{asset['name']}{ext}")
+            if os.path.isfile(cand) and os.path.getsize(cand) > 1000:
+                hit = cand
+                break
+        if not hit:
+            missing.append(asset["name"])
+            continue
+        image_names[asset["id"]] = os.path.basename(hit)
+    if missing:
+        raise G.ComfyError(f"项目文件夹里缺资产图：{missing}（先跑 assets 出图）")
+    return assets_by_id, image_names
+
+
+def _videos_prelude(args, comfy):
+    """两段式共用的开头：读 board、定项目/部分、迁移、合并。"""
+    board = load_board(args.board)
+    project = project_dir(board, comfy)
+    if not board.get("segments"):
+        raise G.ComfyError("board.json 里没有 segments，先写视频提示词")
+    missing = [s.get("id") or f"第{i + 1}段"
+               for i, s in enumerate(board["segments"]) if not (s.get("prompt") or "").strip()]
+    if missing:
+        raise G.ComfyError(f"这些段落还没写视频提示词：{', '.join(missing)}"
+                           f" —— 先把每段的 prompt 补进 board.json 再跑")
+    _ensure_dirs(project, ["视频", "工作流", "latent"])
+    migrate_project(project)
+    board = inherit_project_flags(board, project)
+    post = post_no(getattr(args, "post", "") or board.get("post")
+                   or os.path.basename(args.board) or "") or 1
+    board["post"] = post
+    target_board = board_path(project, post)
+    if not os.path.isfile(os.path.abspath(args.board)):
+        G.dbg("迁移", f"--board 已随迁移搬走，改写 {target_board}")
+        args.board = target_board
+    same_file = os.path.abspath(args.board) == os.path.abspath(target_board)
+    if not getattr(args, "fresh", False) and not same_file:
+        board = merge_into_project(board, project, post)
+    else:
+        normalize_segment_ids(board, project, start_ep=post)
+    return board, project, post
+
+
+def _stage_segments(board: dict, args, stage: str, project: str) -> list:
+    """本次要跑哪些段：--only 点名优先，其余按「这一阶段已完成的跳过」。"""
+    only = {x.strip() for x in (getattr(args, "only", "") or "").split(",") if x.strip()}
+    done_fn = latent_ready if stage == "first" else video_ready
+    todo, done = [], []
+    for seg in board["segments"]:
+        sid = seg.get("id") or ""
+        if only:
+            hit_only = unit_selected(sid, only) or unit_selected(seg.get("title") or "", only)
+            (todo if hit_only else done).append(seg)
+            continue
+        if not getattr(args, "force", False) and done_fn(project, sid):
+            done.append(seg)
+        else:
+            todo.append(seg)
+    if done and not only:
+        what = "一采 latent" if stage == "first" else "视频"
+        print(f"已有 {len(done)} 段{what}，跳过：{'、'.join(s.get('id') or '?' for s in done)}"
+              f"（要重跑加 --force）")
+    return todo
+
+
+def _run_stage_workflow(args, comfy, board, project, post, segments, params,
+                        bp, stage: str, bp_other=None, params_other=None) -> int:
+    """建（或读）一张「一采+二采同画布」工作流，静音另一半后整批提交。
+
+    stage = first / second。两采共用一个工作流文件、一个画布标签：
+    建图时按全量段建齐（保证画布上两采节点完整），跑的时候只激活当前阶段。
+    """
+    title = board["title"]
+    label = "一采" if stage == "first" else "二采"
+    assets_by_id, image_names = _video_assets(board, project)
+
+    wf_name = f"{title}_Post{post}两段式.json"
+    wf_rel = wf_remote(project, wf_name)
+    if args.run_only:
+        text = read_workflow(comfy, project, wf_name, "两段式", post)
+        if text is None:
+            raise G.ComfyError(f"找不到已建好的 {wf_rel}，先不带 --run-only 跑一次")
+        wf = json.loads(text)
+    else:
+        wf = G.build_two_pass_workflow(bp, title, board["segments"], assets_by_id,
+                                       params, image_names, DEFAULTS["layout"], "both",
+                                       bp2=bp_other, params2=params_other)
+        save_workflow_copy(comfy, wf, wf_name, project, "两段式", post)
+        G.dbg("画布", f"合并画布已建：一采+二采同图 -> {wf_rel}")
+
+    # 按本次阶段定 mode：展开成 API 图时 mode=2 的节点会被跳过，
+    # 保证 fallback 到 HTTP 提交时也只跑当前阶段（不会一采二采一起跑）。
+    for n in wf.get("nodes") or []:
+        t = n.get("title") or ""
+        if "一采" not in t and "二采" not in t:
+            continue
+        n["mode"] = 0 if label in t else 2
+
+    oi = comfy.object_info()
+    api, node_map = G.expand_workflow(wf, return_map=True)
+    G.prune_unknown_inputs(api, oi)
+    errors = G.validate_api(api, oi)
+    if errors:
+        for err in errors[:15]:
+            print(f"   ✗ {err}")
+        raise G.ComfyError(f"{label} API 图校验不过（{len(errors)} 处），不提交")
+
+    shown = show_on_canvas(args, wf_rel)
+    focus_drama_panel(args, title)
+
+    if args.dry:
+        print(json.dumps({"ok": True, "stage": f"videos.{stage}", "dry": True,
+                          "workflow": wf_path(project, "两段式", post),
+                          "api_nodes": len(api), "segments": len(segments),
+                          "latent": [G.latent_rel(title, s.get("id")) for s in segments]},
+                         ensure_ascii=False))
+        return 0
+
+    # 一采也有「建好就停」：勾了自动生成视频才直接跑（跟单段式一致）
+    if not auto_flag(board, "video") and not args.run_only and stage == "first":
+        return print_gate(board, "videos", wf_rel, len(segments), project)
+
+    # 画布前端同步切阶段：前端 queuePrompt 按 mode 提交，必须与 API 图一致。
+    import show_canvas
+    try:
+        sw = show_canvas.stage(label)
+        G.dbg("阶段", f"画布切到 {label}：激活 {sw.get('on')} / 静音 {sw.get('off')} 个节点")
+    except Exception as err:  # noqa: BLE001 —— 建图时二采默认就静音，切不动也不影响一采
+        G.dbg("阶段", f"画布切阶段失败：{err}")
+
+    if shown.get("client_id"):
+        comfy.client_id = shown["client_id"]
+
+    print(f"{label}开始：{len(segments)} 段（整批提交，跑完再统一收）…")
+    prompt_id = submit_prompt(comfy, shown, api)
+    print(f"prompt_id={prompt_id}")
+    comfy.wait(prompt_id, timeout=args.timeout, poll=args.poll, label=label)
+
+    miss = []
+    for seg in segments:
+        sid = seg.get("id") or ""
+        if stage == "first" and not latent_ready(project, sid):
+            miss.append(sid)
+        if stage == "second" and not video_ready(project, sid):
+            miss.append(sid)
+    if miss:
+        raise G.ComfyError(f"{label}跑完了但这些段没落盘：{', '.join(miss)}"
+                           f"（一采看 latent/<段id>.avlatent，二采看 视频/<段id>_二采.mp4）")
+    for seg in segments:
+        sid = seg.get("id") or ""
+        if stage == "first":
+            print(f"   ✓ {sid} -> latent/{sid}.avlatent + 视频/{sid}_一采.mp4")
+        else:
+            print(f"   ✓ {sid} -> 视频/{sid}_二采.mp4")
+    return 0
+
+def cmd_videos_two_pass(args) -> int:
+    """两段式：一采全部跑完 → （自动 / 等用户说继续）批量二采。"""
+    t0 = time.time()
+    comfy = G.Comfy(args.addr)
+    board, project, post = _videos_prelude(args, comfy)
+    if getattr(args, "collect", False):
+        return report_collect(comfy, board, project, "videos")
+    conf = second_conf(board)
+    stage = (getattr(args, "stage", "") or "auto").strip().lower()
+    title = board["title"]
+    print(f"两段式：使用二采，本次阶段={stage}，"
+          f"一采={conf['bp_first']} {conf['mp_first']}MP，"
+          f"二采={conf['bp_second']} {conf['mp_second']}MP / {conf['steps_second']} 步 / "
+          f"强度 {conf['refine']}")
+
+    asset_bp = _prepare(comfy, args, "asset", board)
+    attach_params(board, comfy, asset_bp,
+                  _prepare(comfy, args, "video", board, hint_override=conf["bp_first"],
+                           loose_override="一采"),
+                  {"ratio": args.asset_ratio, "mp": args.asset_mp,
+                   "steps": args.asset_steps, "size": args.asset_size},
+                  {"ratio": args.video_ratio, "mp": args.video_mp,
+                   "steps": args.video_steps, "size": args.video_size})
+    write_project_docs(project, board)
+    save_both(args.board, project, board)
+
+    # 合并画布：两采蓝图与参数都先备齐（两采节点建在同一张画布上）
+    bp1 = _prepare(comfy, args, "video", board, hint_override=conf["bp_first"],
+                   loose_override="一采")
+    bp2 = _prepare(comfy, args, "video", board, hint_override=conf["bp_second"],
+                   loose_override="二采")
+    print(f"一采蓝图：{bp1.name}（{len(bp1.sg.get('nodes') or [])} 节点）")
+    print(f"二采蓝图：{bp2.name}（{len(bp2.sg.get('nodes') or [])} 节点）")
+    params1 = dict(board.get("_video_params") or {})
+    params1["mp"] = float(conf["mp_first"])
+    params2 = dict(board.get("_video_params") or {})
+    params2["mp"] = float(conf["mp_first"])          # 与 latent 对齐的是一采分辨率
+    params2["mp_second"] = float(conf["mp_second"])
+    params2["steps_second"] = int(conf["steps_second"])
+    params2["refine"] = float(conf["refine"])
+
+    # 一采段
+    if stage in ("auto", "first", "both"):
+        segs = _stage_segments(board, args, "first", project)
+        if not segs:
+            print("一采：所有段都有 latent 了，跳过")
+        else:
+            rc = _run_stage_workflow(args, comfy, board, project, post, segs, params1,
+                                     bp1, "first", bp_other=bp2, params_other=params2)
+            if rc != 0 or args.dry:
+                return rc
+
+    # 二采段
+    do_second = stage in ("second", "both") or (stage == "auto" and conf["auto"])
+    if not do_second:
+        ready = [s for s in board["segments"] if latent_ready(project, s.get("id") or "")]
+        return print_second_gate(board, project, post,
+                                 wf_remote(project, f"{title}_Post{post}两段式.json"),
+                                 len(ready), len(board["segments"]))
+
+    # 二采前确认一采真的在：缺了就直接说清楚，别让读取节点报「找不到文件」
+    lacking = [s.get("id") or "?" for s in board["segments"]
+               if not latent_ready(project, s.get("id") or "")]
+    if lacking:
+        raise G.ComfyError(f"这些段还没有一采 latent：{', '.join(lacking)}"
+                           f" —— 先跑 `videos --board ... --stage first`")
+    segs2 = _stage_segments(board, args, "second", project)
+    if not segs2:
+        print("二采：所有段都有成片了，跳过")
+        print("== 视频完成 ==")
+        print(json.dumps({"ok": True, "stage": "videos", "project": project,
+                          "count": 0, "videos": []}, ensure_ascii=False, indent=1))
+        return 0
+
+    rc = _run_stage_workflow(args, comfy, board, project, post, segs2, params2,
+                             bp2, "second", bp_other=bp1, params_other=params1)
+    if rc != 0 or args.dry:
+        return rc
+
+    results = []
+    for seg in segs2:
+        sid = seg.get("id") or ""
+        # 二采保存名是 <段id>_二采.mp4（一采预览是 _一采.mp4，不算成片）；
+        # 也认老的 <段id>.mp4，兼容旧档。
+        path = ""
+        for stem in (f"{sid}_二采", sid):
+            for ext in (".mp4", ".webm", ".mov"):
+                p = os.path.join(project, "视频", f"{stem}{ext}")
+                if os.path.isfile(p) and os.path.getsize(p) > 20000:
+                    path = p
+                    break
+            if path:
+                break
+        if path:
+            results.append({"segment": sid, "title": seg.get("title") or sid, "path": path,
+                            "size": os.path.getsize(path)})
+    summary = {"ok": len(results) == len(segs2), "stage": "videos", "project": project,
+               "count": len(results), "videos": results,
+               "seconds": round(time.time() - t0, 1)}
+    print("== 视频完成 ==")
+    print(json.dumps(summary, ensure_ascii=False, indent=1))
+    return 0 if summary["ok"] else 2
+
+
 def cmd_videos(args) -> int:
     t0 = time.time()
     comfy = G.Comfy(args.addr)
     board = load_board(args.board)
+    # 面板勾了「使用二采」（或命令行 --stage 点名）就走两段式，别走下面的单段式
+    _stage = (getattr(args, "stage", "") or "").strip().lower()
+    if _stage in ("first", "second", "both") or (
+            _stage != "off" and second_conf(board)["use"]):
+        G.dbg("两段式", f"走两段式：stage={_stage or 'auto'}")
+        return cmd_videos_two_pass(args)
     project = project_dir(board, comfy)
     if not board.get("segments"):
         raise G.ComfyError("board.json 里没有 segments，先写视频提示词")
@@ -1411,13 +2019,24 @@ def cmd_videos(args) -> int:
     _ensure_dirs(project, ["视频", "工作流"])
     if getattr(args, "collect", False):
         return report_collect(comfy, board, project, "videos")
+    migrate_project(project)
     board = inherit_project_flags(board, project)
-    # 见 cmd_assets：board 就是项目自己那份时合并 = 自己合并自己，会把段落复制一份
-    same_file = os.path.abspath(args.board) == os.path.abspath(os.path.join(project, "board.json"))
+    # 部分号：命令行 --post > board 里写的 post > --board 文件名里的 PostN > 第 1 部分
+    post = post_no(getattr(args, "post", "") or board.get("post")
+                   or os.path.basename(args.board) or "") or 1
+    board["post"] = post
+    target_board = board_path(project, post)
+    if not os.path.isfile(os.path.abspath(args.board)):
+        # --board 指的老 board.json 刚被迁移搬进 剧本/ 了，别再往根目录写一份回去
+        G.dbg("迁移", f"--board 已随迁移搬走，改写 {target_board}")
+        args.board = target_board
+    G.dbg("部分", f"Post{post} -> {os.path.relpath(target_board, project)}")
+    # 见 cmd_assets：board 就是这一部分自己那份时合并 = 自己合并自己，会把段落复制一份
+    same_file = os.path.abspath(args.board) == os.path.abspath(target_board)
     if not getattr(args, "fresh", False) and not same_file:
-        board = merge_into_project(board, project)
+        board = merge_into_project(board, project, post)
     else:
-        normalize_segment_ids(board, project)
+        normalize_segment_ids(board, project, start_ep=post)
 
     # 用户可能在画布上自己点过运行：先把 ComfyUI output 里的片子收进 视频/，
     # 不然下面「已有视频跳过」看不到它们，会整段重跑一遍。
@@ -1491,16 +2110,17 @@ def cmd_videos(args) -> int:
     if missing:
         raise G.ComfyError(f"项目文件夹里缺资产图：{missing}（先跑 assets 出图，勾了「自动生成资产」就会跑完）")
 
-    wf_name = f"{board['title']}_视频生成.json"
+    wf_name = f"{board['title']}_Post{post}视频生成.json"
+    wf_rel = wf_remote(project, wf_name)
     if args.run_only:
-        text = comfy.read_userdata("workflows", wf_name)
+        text = read_workflow(comfy, project, wf_name, "视频", post)
         if text is None:
-            raise G.ComfyError(f"找不到已建好的 {wf_name}，先不带 --run-only 跑一次")
+            raise G.ComfyError(f"找不到已建好的 {wf_rel}，先不带 --run-only 跑一次")
         wf = json.loads(text)
     else:
         wf = G.build_video_workflow(bp, board["title"], segments, assets_by_id,
                                     board["_video_params"], image_names, DEFAULTS["layout"])
-        save_workflow_copy(comfy, wf, wf_name, project, "视频")
+        save_workflow_copy(comfy, wf, wf_name, project, "视频", post)
     # object_info 两条路都要（--run-only 也得拿它校验），别只在建图分支里取
     oi = comfy.object_info()
     api, node_map = G.expand_workflow(wf, return_map=True)
@@ -1535,7 +2155,7 @@ def cmd_videos(args) -> int:
     save_api = {u["name"]: node_map[u["save"]] for u in units_all}
     G.dbg("校验", f"API 节点 {len(api)} 个，执行单元 {len(units_all)} 段，本次提交 "
                   + " → ".join(u["name"] for u in units))
-    shown = show_on_canvas(args, wf_name)
+    shown = show_on_canvas(args, wf_rel)
     focus_drama_panel(args, board["title"] or board["name"])
     if shown.get("client_id"):
         # 用画布那个前端自己的 client_id 提交：任务才会算在「当前标签」头上，
@@ -1545,13 +2165,13 @@ def cmd_videos(args) -> int:
 
     if args.dry:
         print(json.dumps({"ok": True, "stage": "videos", "dry": True,
-                          "workflow": os.path.join(project, "工作流", "视频.json"),
+                          "workflow": wf_path(project, "视频", post),
                           "api_nodes": len(api), "segments": len(segments)}, ensure_ascii=False))
         return 0
 
     # 自动开关没勾 → 视频工作流建完就停，等用户审片（想直接跑用 --run-only）
     if not auto_flag(board, "video") and not args.run_only:
-        return print_gate(board, "videos", wf_name, len(segments), project)
+        return print_gate(board, "videos", wf_rel, len(segments), project)
 
     by_seg = {}
     batch = bool(args.batch)
@@ -1576,11 +2196,14 @@ def cmd_videos(args) -> int:
         # 「视频保存」节点跑完自己就把片子写在 视频/<段id>.mp4（同名覆盖），
         # 这里只确认文件确实是这一轮新写的，不用再从 history 下载搬运。
         dest = ""
-        for ext in (".mp4", ".webm"):
-            cand = os.path.join(project, "视频", f"{sid}{ext}")
-            if (os.path.isfile(cand) and os.path.getsize(cand) > 20000
-                    and os.path.getmtime(cand) >= t0 - 5):
-                dest = cand
+        for stem in (f"{sid}_二采", sid):
+            for ext in (".mp4", ".webm", ".mov"):
+                cand = os.path.join(project, "视频", f"{stem}{ext}")
+                if (os.path.isfile(cand) and os.path.getsize(cand) > 20000
+                        and os.path.getmtime(cand) >= t0 - 5):
+                    dest = cand
+                    break
+            if dest:
                 break
         if not dest:
             # 老式 SaveVideo 建的工作流（--run-only 读到的旧档）仍按 history 下载
@@ -1648,6 +2271,104 @@ def cmd_show(args) -> int:
     return 0
 
 
+def cmd_wfmove(args) -> int:
+    """把 workflows 根目录上散着的老工作流收进 `workflows/sun/<剧名>/`。
+
+    认的规则：文件名 `<剧名>_...生成.json`，且 output 下真有这个剧名文件夹 ——
+    只搬技能自己建的，不碰用户手存的工作流（qwen2.5 / Qwen-Image 那些）。
+    """
+    comfy = G.Comfy(args.addr)
+    root = os.environ.get("DRAMA3_ROOT")
+    if not root:
+        try:
+            cr = comfy.comfy_root()
+        except Exception:  # noqa: BLE001
+            cr = None
+        root = os.path.join(cr, "output") if cr else ""
+    try:
+        cr = comfy.comfy_root()
+    except Exception:  # noqa: BLE001
+        cr = ""
+    if not cr:
+        cr = os.path.dirname(root)          # root 是 <ComfyUI>/output，往上一层就是 ComfyUI
+    wf_dir = os.path.join(cr, "user", "default", "workflows")
+    if not os.path.isdir(wf_dir):
+        print(f"✗ 找不到 ComfyUI 工作流目录：{wf_dir}")
+        return 1
+    projects = set()
+    if os.path.isdir(root):
+        projects = {d for d in os.listdir(root) if os.path.isdir(os.path.join(root, d))}
+
+    moved, skipped = 0, []
+    for fn in sorted(os.listdir(wf_dir)):
+        if not fn.lower().endswith(".json"):
+            continue
+        stem = fn[:-5]
+        hit = ""
+        for name in projects:
+            if stem.startswith(name + "_"):
+                hit = name
+                break
+        if not hit:
+            skipped.append(fn)
+            continue
+        src = os.path.join(wf_dir, fn)
+        dst_dir = os.path.join(wf_dir, WF_SUBDIR, hit)
+        dst = os.path.join(dst_dir, fn)
+        if os.path.exists(dst):
+            print(f"跳过（目标已存在）：{WF_SUBDIR}/{hit}/{fn}")
+            continue
+        if args.dry:
+            print(f"（dry）{fn}  ->  {WF_SUBDIR}/{hit}/{fn}")
+            moved += 1
+            continue
+        os.makedirs(dst_dir, exist_ok=True)
+        try:
+            os.replace(src, dst)
+        except OSError as err:  # noqa: BLE001
+            print(f"✗ 搬不动 {fn}：{err}")
+            continue
+        print(f"{fn}  ->  {WF_SUBDIR}/{hit}/{fn}")
+        moved += 1
+    print(f"== 共处理 {moved} 个；根目录剩下 {len(skipped)} 个（不是技能建的，没动）==")
+    return 0
+
+
+def cmd_migrate(args) -> int:
+    """把老布局项目（根下 board.json / 剧本.txt / 提示词.txt）整理成 Post 结构。"""
+    comfy = G.Comfy(args.addr)
+    root = os.environ.get("DRAMA3_ROOT")
+    if not root:
+        cr = comfy.comfy_root()
+        root = os.path.join(cr, "output") if cr else os.path.join(os.getcwd(), "output")
+
+    targets = []
+    if args.all:
+        try:
+            names = sorted(os.listdir(root))
+        except OSError:
+            names = []
+        targets = [os.path.join(root, n) for n in names
+                   if os.path.isdir(os.path.join(root, n))]
+    else:
+        t = args.project
+        if not os.path.isdir(t):
+            t = os.path.join(root, args.project)
+        targets = [t]
+
+    hit = 0
+    for t in targets:
+        if not os.path.isdir(t):
+            print(f"跳过：{t}（目录不在）")
+            continue
+        if migrate_project(t):
+            hit += 1
+        else:
+            G.dbg("迁移", f"{os.path.basename(t)} 已经是新结构")
+    print(f"整理完成：{hit} 个项目搬成了 Post 结构（每个项目里留了 _旧布局备份_* 目录）")
+    return 0
+
+
 # --------------------------------------------------------------------------- #
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="drama_v3", description="AutoDrama V3")
@@ -1678,6 +2399,8 @@ def main(argv=None) -> int:
                        help="只重跑这几个（逗号分隔：资产名 / 段落 id），其余已有的一律跳过")
         p.add_argument("--fresh", action="store_true",
                        help="不合并项目里的旧 board，当全新一部剧重做（默认按剧名自动合并续做）")
+        p.add_argument("--post", default="",
+                       help="第几部分：1=Post1、2=Post2…（默认从 board 的 post 字段或 --board 文件名里的 PostN 推）")
         p.add_argument("--timeout", type=int, default=DEFAULTS["run"]["assetTimeoutSec" if name == "assets"
                                                                     else "videoTimeoutSec"])
         p.add_argument("--poll", type=float, default=float(DEFAULTS["run"]["pollSec"]))
@@ -1693,7 +2416,21 @@ def main(argv=None) -> int:
         p.add_argument("--video-mp", type=float)
         p.add_argument("--video-steps", type=int)
         p.add_argument("--video-size")
+        if name == "videos":
+            p.add_argument("--stage", default="",
+                           choices=["", "auto", "first", "second", "both", "off"],
+                           help="两段式阶段：auto=按面板设置 / first=只跑一采存 latent / "
+                                "second=只跑二采出片 / both=一采完直接二采 / off=强制单段式")
         p.set_defaults(func=func)
+
+    p_mig = sub.add_parser("migrate", help="老项目整理成 Post1/Post2 结构（带备份）")
+    p_mig.add_argument("--project", default="", help="项目目录或剧名")
+    p_mig.add_argument("--all", action="store_true", help="整理 output 下所有项目")
+    p_mig.set_defaults(func=cmd_migrate)
+
+    p_wfm = sub.add_parser("wfmove", help="把 workflows 根目录上技能建的老工作流收进 sun/<剧名>/")
+    p_wfm.add_argument("--dry", action="store_true", help="只打印，不真搬")
+    p_wfm.set_defaults(func=cmd_wfmove)
 
     p_exp = sub.add_parser("expand", help="画布工作流转 API 图")
     p_exp.add_argument("--in", dest="infile", required=True)
@@ -1704,7 +2441,8 @@ def main(argv=None) -> int:
     p_page.set_defaults(func=cmd_page)
 
     p_show = sub.add_parser("show", help="把已建好的工作流铺到 ComfyUI 画布上显示")
-    p_show.add_argument("--file", required=True, help="ComfyUI workflows 目录下的文件名")
+    p_show.add_argument("--file", required=True,
+                        help="workflows 目录下的相对路径，可带子目录（如 sun/剧名/xxx.json）")
     p_show.add_argument("--title", help="画布上标签显示的名字，默认取文件名")
     p_show.set_defaults(func=cmd_show)
 

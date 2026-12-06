@@ -1,0 +1,2914 @@
+{
+ "revision": 0,
+ "last_node_id": "524",
+ "last_link_id": 663,
+ "nodes": [
+  {
+   "id": 524,
+   "type": "2f49eb97-7db4-4e7c-b832-cc13f45c6f0e",
+   "pos": [
+    -2499.8623009303487,
+    6644.766022829521
+   ],
+   "size": [
+    359.5514359538962,
+    449.99996815389835
+   ],
+   "flags": {},
+   "order": 0,
+   "mode": 0,
+   "inputs": [
+    {
+     "label": "时长",
+     "name": "value",
+     "type": "FLOAT",
+     "widget": {
+      "name": "value"
+     },
+     "link": null
+    },
+    {
+     "label": "宽高比",
+     "name": "aspect_ratio",
+     "type": "COMBO",
+     "widget": {
+      "name": "aspect_ratio"
+     },
+     "link": null
+    },
+    {
+     "label": "一采分辨率",
+     "name": "megapixels",
+     "type": "FLOAT",
+     "widget": {
+      "name": "megapixels"
+     },
+     "link": null
+    },
+    {
+     "label": "步数",
+     "name": "steps",
+     "type": "INT",
+     "widget": {
+      "name": "steps"
+     },
+     "link": null
+    },
+    {
+     "label": "一采latent保存路径",
+     "name": "filename_prefix",
+     "type": "STRING",
+     "widget": {
+      "name": "filename_prefix"
+     },
+     "link": null
+    },
+    {
+     "label": "参考图1",
+     "name": "ref_images.ref_image_0",
+     "shape": 7,
+     "type": "IMAGE",
+     "link": null
+    },
+    {
+     "label": "参考图2",
+     "name": "ref_images.ref_image_1",
+     "shape": 7,
+     "type": "IMAGE",
+     "link": null
+    },
+    {
+     "label": "参考图3",
+     "name": "ref_images.ref_image_2",
+     "shape": 7,
+     "type": "IMAGE",
+     "link": null
+    },
+    {
+     "label": "参考图4",
+     "name": "ref_images.ref_image_3",
+     "shape": 7,
+     "type": "IMAGE",
+     "link": null
+    },
+    {
+     "label": "参考图5",
+     "name": "ref_images.ref_image_4",
+     "shape": 7,
+     "type": "IMAGE",
+     "link": null
+    },
+    {
+     "label": "参考图6",
+     "name": "ref_images.ref_image_5",
+     "shape": 7,
+     "type": "IMAGE",
+     "link": null
+    },
+    {
+     "label": "参考图7",
+     "name": "ref_images.ref_image_6",
+     "shape": 7,
+     "type": "IMAGE",
+     "link": null
+    },
+    {
+     "label": "参考图8",
+     "name": "ref_images.ref_image_7",
+     "shape": 7,
+     "type": "IMAGE",
+     "link": null
+    },
+    {
+     "label": "参考图9",
+     "name": "ref_images.ref_image_8",
+     "shape": 7,
+     "type": "IMAGE",
+     "link": null
+    },
+    {
+     "label": "参考音1",
+     "name": "ref_audio_0",
+     "shape": 7,
+     "type": "AUDIO",
+     "link": null
+    },
+    {
+     "label": "参考音2",
+     "name": "ref_audio_1",
+     "shape": 7,
+     "type": "AUDIO",
+     "link": null
+    },
+    {
+     "label": "参考音3",
+     "name": "ref_audio_2",
+     "shape": 7,
+     "type": "AUDIO",
+     "link": null
+    },
+    {
+     "label": "提示词",
+     "name": "prompt",
+     "type": "STRING",
+     "widget": {
+      "name": "prompt"
+     },
+     "link": null
+    }
+   ],
+   "outputs": [
+    {
+     "name": "VIDEO",
+     "type": "VIDEO",
+     "links": []
+    }
+   ],
+   "properties": {
+    "cnr_id": "comfy-core",
+    "ver": "0.47.0",
+    "previewExposures": []
+   },
+   "widgets_values": [
+    5,
+    "9:16 (Portrait Widescreen)",
+    0.4,
+    4,
+    "avlatents/一采",
+    ""
+   ],
+   "widgets_values_named": {
+    "value": 5,
+    "aspect_ratio": "9:16 (Portrait Widescreen)",
+    "megapixels": 0.4,
+    "steps": 4,
+    "filename_prefix": "avlatents/一采",
+    "prompt": ""
+   },
+   "title": "MinimaxH3star7一采"
+  }
+ ],
+ "links": [],
+ "version": 0.4,
+ "definitions": {
+  "subgraphs": [
+   {
+    "id": "2f49eb97-7db4-4e7c-b832-cc13f45c6f0e",
+    "version": 1,
+    "state": {
+     "lastGroupId": 10,
+     "lastNodeId": 524,
+     "lastLinkId": 663,
+     "lastRerouteId": 0
+    },
+    "revision": 0,
+    "config": {},
+    "name": "MinimaxH3star7一采",
+    "inputNode": {
+     "id": -10,
+     "bounding": [
+      -2563.9682766280994,
+      6484.660729837504,
+      151.46484375,
+      408
+     ]
+    },
+    "outputNode": {
+     "id": -20,
+     "bounding": [
+      580.7287368507414,
+      6255.165908748167,
+      128,
+      68
+     ]
+    },
+    "inputs": [
+     {
+      "id": "87e29b94-8c9f-4848-acf4-15071d3e0f16",
+      "name": "value",
+      "type": "FLOAT",
+      "linkIds": [
+       636
+      ],
+      "label": "时长",
+      "pos": [
+       -2436.5034328780994,
+       6508.660729837504
+      ]
+     },
+     {
+      "id": "5ad7c6d4-a2c9-4453-8ac4-4c2235554f4f",
+      "name": "aspect_ratio",
+      "type": "COMBO",
+      "linkIds": [
+       637
+      ],
+      "label": "宽高比",
+      "pos": [
+       -2436.5034328780994,
+       6528.660729837504
+      ]
+     },
+     {
+      "id": "250e6eca-3620-457f-9f4b-d0953bf04adb",
+      "name": "megapixels",
+      "type": "FLOAT",
+      "linkIds": [
+       638
+      ],
+      "label": "一采分辨率",
+      "pos": [
+       -2436.5034328780994,
+       6548.660729837504
+      ]
+     },
+     {
+      "id": "fe3c4d35-c46c-4d4f-8573-dc221b7f9a49",
+      "name": "steps",
+      "type": "INT",
+      "linkIds": [
+       639
+      ],
+      "label": "步数",
+      "pos": [
+       -2436.5034328780994,
+       6568.660729837504
+      ]
+     },
+     {
+      "id": "594570f0-5515-4eb2-a6c8-beb64711ce62",
+      "name": "filename_prefix",
+      "type": "STRING",
+      "linkIds": [
+       643
+      ],
+      "label": "一采latent保存路径",
+      "pos": [
+       -2436.5034328780994,
+       6588.660729837504
+      ]
+     },
+     {
+      "id": "b73bc0cb-086e-445c-988f-77b9893879de",
+      "name": "ref_images.ref_image_0",
+      "type": "IMAGE",
+      "linkIds": [
+       648
+      ],
+      "label": "参考图1",
+      "pos": [
+       -2436.5034328780994,
+       6608.660729837504
+      ]
+     },
+     {
+      "id": "8f797824-6e7e-4cc7-ad39-e5ef501cab7d",
+      "name": "ref_images.ref_image_1",
+      "type": "IMAGE",
+      "linkIds": [
+       649
+      ],
+      "label": "参考图2",
+      "pos": [
+       -2436.5034328780994,
+       6628.660729837504
+      ]
+     },
+     {
+      "id": "b105e44c-5764-4ce9-bcfd-5ee344cd18d1",
+      "name": "ref_images.ref_image_2",
+      "type": "IMAGE",
+      "linkIds": [
+       650
+      ],
+      "label": "参考图3",
+      "pos": [
+       -2436.5034328780994,
+       6648.660729837504
+      ]
+     },
+     {
+      "id": "cd8cde20-bd00-4f25-8a6e-d86df23e4bd7",
+      "name": "ref_images.ref_image_3",
+      "type": "IMAGE",
+      "linkIds": [
+       651
+      ],
+      "label": "参考图4",
+      "pos": [
+       -2436.5034328780994,
+       6668.660729837504
+      ]
+     },
+     {
+      "id": "e1e1c5d4-0d8c-480d-9e37-f7153e68cea3",
+      "name": "ref_images.ref_image_4",
+      "type": "IMAGE",
+      "linkIds": [
+       652
+      ],
+      "label": "参考图5",
+      "pos": [
+       -2436.5034328780994,
+       6688.660729837504
+      ]
+     },
+     {
+      "id": "ea61cb54-67c9-4aed-b3eb-0e7c8fbf885a",
+      "name": "ref_images.ref_image_5",
+      "type": "IMAGE",
+      "linkIds": [
+       653
+      ],
+      "label": "参考图6",
+      "pos": [
+       -2436.5034328780994,
+       6708.660729837504
+      ]
+     },
+     {
+      "id": "bc7eb317-3986-4317-a1bc-c780ea6a3673",
+      "name": "ref_images.ref_image_6",
+      "type": "IMAGE",
+      "linkIds": [
+       654
+      ],
+      "label": "参考图7",
+      "pos": [
+       -2436.5034328780994,
+       6728.660729837504
+      ]
+     },
+     {
+      "id": "8899ff71-9275-4f1e-a311-188ef998e279",
+      "name": "ref_images.ref_image_7",
+      "type": "IMAGE",
+      "linkIds": [
+       655
+      ],
+      "label": "参考图8",
+      "pos": [
+       -2436.5034328780994,
+       6748.660729837504
+      ]
+     },
+     {
+      "id": "5aa8e134-a8db-45e5-8514-26372ccf6c64",
+      "name": "ref_images.ref_image_8",
+      "type": "IMAGE",
+      "linkIds": [
+       656
+      ],
+      "label": "参考图9",
+      "pos": [
+       -2436.5034328780994,
+       6768.660729837504
+      ]
+     },
+     {
+      "id": "dc821718-71cf-4790-81fa-ee68c5956fdb",
+      "name": "ref_audio_0",
+      "type": "AUDIO",
+      "linkIds": [
+       657
+      ],
+      "label": "参考音1",
+      "pos": [
+       -2436.5034328780994,
+       6788.660729837504
+      ]
+     },
+     {
+      "id": "824a7f15-f89e-482d-88fe-dad18b5b853f",
+      "name": "ref_audio_1",
+      "type": "AUDIO",
+      "linkIds": [
+       658
+      ],
+      "label": "参考音2",
+      "pos": [
+       -2436.5034328780994,
+       6808.660729837504
+      ]
+     },
+     {
+      "id": "7cff54ab-fd23-47be-a0be-498a66e093c1",
+      "name": "ref_audio_2",
+      "type": "AUDIO",
+      "linkIds": [
+       662
+      ],
+      "label": "参考音3",
+      "pos": [
+       -2436.5034328780994,
+       6828.660729837504
+      ]
+     },
+     {
+      "id": "015a8b09-a641-47eb-9f72-e6b089dae433",
+      "name": "prompt",
+      "type": "STRING",
+      "linkIds": [
+       663
+      ],
+      "label": "提示词",
+      "pos": [
+       -2436.5034328780994,
+       6848.660729837504
+      ]
+     }
+    ],
+    "outputs": [
+     {
+      "id": "0d280df4-24d9-4540-ab27-0e07bef0454f",
+      "name": "VIDEO",
+      "type": "VIDEO",
+      "linkIds": [
+       640
+      ],
+      "pos": [
+       604.7287368507414,
+       6279.165908748167
+      ]
+     }
+    ],
+    "widgets": [],
+    "nodes": [
+     {
+      "id": 507,
+      "type": "MarkdownNote",
+      "pos": [
+       -2941.489021493031,
+       5341.463173398437
+      ],
+      "size": [
+       388.32023161544987,
+       216.9601840350424
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "title": "启动参数",
+      "properties": {
+       "ue_properties": {
+        "widget_ue_connectable": {},
+        "version": "7.5.2",
+        "input_ue_unconnectable": {}
+       }
+      },
+      "widgets_values": [
+       "推荐运行环境（参数名称可能因启动器和 ComfyUI 版本不同）：\n\n• 启用 cudaMallocAsync 异步显存分配器  \n• 启用异步权重卸载，建议约 2 个传输流  \n• 保持 Pinned Memory／锁页内存开启，容量交由 ComfyUI 按系统内存自动计算  \n• 启用智能显存管理或 DynamicVRAM  \n• 在启动器或 NVIDIA CUDA 驱动设置中优先禁止系统内存兜底，避免显存不足后无提示地进入极慢状态  \n• VAE 优先使用 GPU，显存确实不足时再改用 CPU  \n\n以上属于推荐环境而非节点硬性依赖。请根据本机 ComfyUI、启动器、显卡显存和驱动版本核对对应设置，勿直接照搬其他整合包的参数名称。"
+      ],
+      "widgets_values_named": {
+       "text": "推荐运行环境（参数名称可能因启动器和 ComfyUI 版本不同）：\n\n• 启用 cudaMallocAsync 异步显存分配器  \n• 启用异步权重卸载，建议约 2 个传输流  \n• 保持 Pinned Memory／锁页内存开启，容量交由 ComfyUI 按系统内存自动计算  \n• 启用智能显存管理或 DynamicVRAM  \n• 在启动器或 NVIDIA CUDA 驱动设置中优先禁止系统内存兜底，避免显存不足后无提示地进入极慢状态  \n• VAE 优先使用 GPU，显存确实不足时再改用 CPU  \n\n以上属于推荐环境而非节点硬性依赖。请根据本机 ComfyUI、启动器、显卡显存和驱动版本核对对应设置，勿直接照搬其他整合包的参数名称。"
+      },
+      "color": "#432",
+      "bgcolor": "#653"
+     },
+     {
+      "id": 508,
+      "type": "MarkdownNote",
+      "pos": [
+       -3240.0887873960273,
+       5606.000289282035
+      ],
+      "size": [
+       250.81807052144995,
+       374.8512969686708
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "title": "尺寸参考",
+      "properties": {
+       "ue_properties": {
+        "version": "7.5.2",
+        "widget_ue_connectable": {},
+        "input_ue_unconnectable": {}
+       }
+      },
+      "widgets_values": [
+       "| megapixels | Aspect | Output (multiple=32) |\n|---|---|---|\n| 0.2 | 16:9 | 608 x 352 |\n| 0.3 | 16:9 | 736 x 416 |\n| 0.4 | 16:9 | 864 x 480 |\n| 0.5 | 16:9 | 960 x 544 |\n| 0.6 | 16:9 | 1056 x 608 |\n| 0.7 | 16:9 | 1152 x 640 |\n| 0.8 | 16:9 | 1216 x 672 |\n| 0.9 | 16:9 | 1280 x 736 |\n| 0.98 | 16:9 | 1344 x 768 |\n| 1.0 | 16:9 | 1376 x 768 |\n| 1.2 | 16:9 | 1504 x 832 |\n| 1.5 | 16:9 | 1664 x 928 |\n| 1.8 | 16:9 | 1824 x 1024 |\n| 2.0 | 16:9 | 1920 x 1088 |\n"
+      ],
+      "widgets_values_named": {
+       "text": "| megapixels | Aspect | Output (multiple=32) |\n|---|---|---|\n| 0.2 | 16:9 | 608 x 352 |\n| 0.3 | 16:9 | 736 x 416 |\n| 0.4 | 16:9 | 864 x 480 |\n| 0.5 | 16:9 | 960 x 544 |\n| 0.6 | 16:9 | 1056 x 608 |\n| 0.7 | 16:9 | 1152 x 640 |\n| 0.8 | 16:9 | 1216 x 672 |\n| 0.9 | 16:9 | 1280 x 736 |\n| 0.98 | 16:9 | 1344 x 768 |\n| 1.0 | 16:9 | 1376 x 768 |\n| 1.2 | 16:9 | 1504 x 832 |\n| 1.5 | 16:9 | 1664 x 928 |\n| 1.8 | 16:9 | 1824 x 1024 |\n| 2.0 | 16:9 | 1920 x 1088 |\n"
+      },
+      "color": "#222",
+      "bgcolor": "#000"
+     },
+     {
+      "id": 509,
+      "type": "ResolutionSelector",
+      "pos": [
+       -2153.596498306009,
+       6681.374273127776
+      ],
+      "size": [
+       272.776211255577,
+       150
+      ],
+      "flags": {},
+      "order": 22,
+      "mode": 0,
+      "showAdvanced": false,
+      "inputs": [
+       {
+        "label": "aspect_ratio",
+        "localized_name": "宽高比",
+        "name": "aspect_ratio",
+        "type": "COMBO",
+        "widget": {
+         "name": "aspect_ratio"
+        },
+        "link": 637
+       },
+       {
+        "label": "megapixels",
+        "localized_name": "百万像素",
+        "name": "megapixels",
+        "type": "FLOAT",
+        "widget": {
+         "name": "megapixels"
+        },
+        "link": 638
+       },
+       {
+        "label": "multiple",
+        "localized_name": "倍数",
+        "name": "multiple",
+        "type": "INT",
+        "widget": {
+         "name": "multiple"
+        },
+        "link": null
+       },
+       {
+        "localized_name": "预览",
+        "name": "preview",
+        "shape": 7,
+        "type": "RESOLUTION_PREVIEW",
+        "widget": {
+         "name": "preview"
+        },
+        "link": null
+       }
+      ],
+      "outputs": [
+       {
+        "label": "width",
+        "localized_name": "宽度",
+        "name": "width",
+        "type": "INT",
+        "links": [
+         661
+        ]
+       },
+       {
+        "label": "height",
+        "localized_name": "高度",
+        "name": "height",
+        "type": "INT",
+        "links": [
+         660
+        ]
+       }
+      ],
+      "properties": {
+       "cnr_id": "comfy-core",
+       "ver": "0.30.1",
+       "Node name for S&R": "ResolutionSelector",
+       "ue_properties": {
+        "version": "7.5.2",
+        "widget_ue_connectable": {
+         "aspect_ratio": true,
+         "megapixels": true,
+         "multiple": true
+        },
+        "input_ue_unconnectable": {}
+       }
+      },
+      "widgets_values": [
+       "9:16 (Portrait Widescreen)",
+       0.4,
+       32
+      ],
+      "widgets_values_named": {
+       "aspect_ratio": "9:16 (Portrait Widescreen)",
+       "megapixels": 0.4,
+       "multiple": 32
+      }
+     },
+     {
+      "id": 126,
+      "type": "BasicScheduler",
+      "pos": [
+       -1832.8852612083053,
+       6444.797338606861
+      ],
+      "size": [
+       256.8949683004355,
+       106.93975081853569
+      ],
+      "flags": {},
+      "order": 17,
+      "mode": 0,
+      "inputs": [
+       {
+        "label": "模型",
+        "localized_name": "模型",
+        "name": "model",
+        "type": "MODEL",
+        "link": 471
+       },
+       {
+        "localized_name": "调度器",
+        "name": "scheduler",
+        "type": "COMBO",
+        "widget": {
+         "name": "scheduler"
+        },
+        "link": null
+       },
+       {
+        "localized_name": "步数",
+        "name": "steps",
+        "type": "INT",
+        "widget": {
+         "name": "steps"
+        },
+        "link": 639
+       },
+       {
+        "localized_name": "降噪",
+        "name": "denoise",
+        "type": "FLOAT",
+        "widget": {
+         "name": "denoise"
+        },
+        "link": null
+       }
+      ],
+      "outputs": [
+       {
+        "label": "Sigmas",
+        "localized_name": "Sigmas",
+        "name": "SIGMAS",
+        "type": "SIGMAS",
+        "links": [
+         235
+        ]
+       }
+      ],
+      "properties": {
+       "cnr_id": "comfy-core",
+       "ver": "0.30.1",
+       "Node name for S&R": "BasicScheduler",
+       "ue_properties": {
+        "version": "7.5.2",
+        "widget_ue_connectable": {},
+        "input_ue_unconnectable": {}
+       }
+      },
+      "widgets_values": [
+       "simple",
+       4,
+       1
+      ],
+      "widgets_values_named": {
+       "scheduler": "simple",
+       "steps": 4,
+       "denoise": 1
+      }
+     },
+     {
+      "id": 510,
+      "type": "PrimitiveFloat",
+      "pos": [
+       -2208.1288052645505,
+       6299.241169644967
+      ],
+      "size": [
+       250.9085327575615,
+       64.54529507358893
+      ],
+      "flags": {},
+      "order": 23,
+      "mode": 0,
+      "inputs": [
+       {
+        "label": "value",
+        "localized_name": "值",
+        "name": "value",
+        "type": "FLOAT",
+        "widget": {
+         "name": "value"
+        },
+        "link": 636
+       }
+      ],
+      "outputs": [
+       {
+        "label": "FLOAT",
+        "localized_name": "浮点",
+        "name": "FLOAT",
+        "type": "FLOAT",
+        "links": [
+         641
+        ]
+       }
+      ],
+      "title": "Float (duration)",
+      "properties": {
+       "cnr_id": "comfy-core",
+       "ver": "0.30.1",
+       "Node name for S&R": "PrimitiveFloat",
+       "ue_properties": {
+        "version": "7.5.2",
+        "widget_ue_connectable": {},
+        "input_ue_unconnectable": {}
+       }
+      },
+      "widgets_values": [
+       5
+      ],
+      "widgets_values_named": {
+       "value": 5
+      }
+     },
+     {
+      "id": 511,
+      "type": "MarkdownNote",
+      "pos": [
+       -1960.5063899897846,
+       5371.059637125947
+      ],
+      "size": [
+       388.3791182701249,
+       173.43435687701367
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "title": "模型载入",
+      "properties": {
+       "ue_properties": {
+        "widget_ue_connectable": {},
+        "version": "7.5.2",
+        "input_ue_unconnectable": {}
+       }
+      },
+      "widgets_values": [
+       "20系以及不支持bf16的需要启用该增强载入节点，优化内容可跳转github查看详情。新版架构显卡可以使用comfyui默认unet加载器加载模型。新版加载器已兼容新架构显卡，注意检查自己的启动器参数不要开启fp16，否则会产生溢出错误。其他修复节点也可能会导致不兼容的现象。\n\n完整工作流需要的模型链接：https://pan.quark.cn/s/bc37598df71d\n\n缺失节点请在管理器中安装，便于下次更新：\n\nhttps://github.com/star7code/minimax-h3-chunk-star7.git"
+      ],
+      "widgets_values_named": {
+       "text": "20系以及不支持bf16的需要启用该增强载入节点，优化内容可跳转github查看详情。新版架构显卡可以使用comfyui默认unet加载器加载模型。新版加载器已兼容新架构显卡，注意检查自己的启动器参数不要开启fp16，否则会产生溢出错误。其他修复节点也可能会导致不兼容的现象。\n\n完整工作流需要的模型链接：https://pan.quark.cn/s/bc37598df71d\n\n缺失节点请在管理器中安装，便于下次更新：\n\nhttps://github.com/star7code/minimax-h3-chunk-star7.git"
+      },
+      "color": "#432",
+      "bgcolor": "#653"
+     },
+     {
+      "id": 512,
+      "type": "VAELoader",
+      "pos": [
+       -2045.4587500628488,
+       5901.063561421434
+      ],
+      "size": [
+       447.48004376565973,
+       77.79744667675004
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [
+       {
+        "localized_name": "vae名称",
+        "name": "vae_name",
+        "type": "COMBO",
+        "widget": {
+         "name": "vae_name"
+        },
+        "link": null
+       }
+      ],
+      "outputs": [
+       {
+        "localized_name": "VAE",
+        "name": "VAE",
+        "type": "VAE",
+        "links": [
+         609,
+         646
+        ]
+       }
+      ],
+      "properties": {
+       "cnr_id": "comfy-core",
+       "ver": "0.30.1",
+       "Node name for S&R": "VAELoader",
+       "models": [
+        {
+         "name": "minimax_h3_video_vae_fp16.safetensors",
+         "directory": "vae",
+         "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_video_vae_fp16.safetensors"
+        }
+       ],
+       "ue_properties": {
+        "version": "7.5.2",
+        "widget_ue_connectable": {},
+        "input_ue_unconnectable": {}
+       }
+      },
+      "widgets_values": [
+       "MiniMaxH3\\minimax_h3_video_vae_int8_convrot.safetensors"
+      ],
+      "widgets_values_named": {
+       "vae_name": "MiniMaxH3\\minimax_h3_video_vae_int8_convrot.safetensors"
+      }
+     },
+     {
+      "id": 513,
+      "type": "CLIPLoader",
+      "pos": [
+       -2035.5960006100163,
+       5732.379265485861
+      ],
+      "size": [
+       460.0186962001584,
+       115.86919063700316
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [
+       {
+        "localized_name": "CLIP名称",
+        "name": "clip_name",
+        "type": "COMBO",
+        "widget": {
+         "name": "clip_name"
+        },
+        "link": null
+       },
+       {
+        "localized_name": "类型",
+        "name": "type",
+        "type": "COMBO",
+        "widget": {
+         "name": "type"
+        },
+        "link": null
+       },
+       {
+        "localized_name": "设备",
+        "name": "device",
+        "shape": 7,
+        "type": "COMBO",
+        "widget": {
+         "name": "device"
+        },
+        "link": null
+       }
+      ],
+      "outputs": [
+       {
+        "label": "CLIP",
+        "localized_name": "CLIP",
+        "name": "CLIP",
+        "type": "CLIP",
+        "links": [
+         645
+        ]
+       }
+      ],
+      "properties": {
+       "cnr_id": "comfy-core",
+       "ver": "0.30.1",
+       "Node name for S&R": "CLIPLoader",
+       "models": [
+        {
+         "name": "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+         "directory": "text_encoders",
+         "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors"
+        }
+       ],
+       "ue_properties": {
+        "version": "7.5.2",
+        "widget_ue_connectable": {},
+        "input_ue_unconnectable": {}
+       }
+      },
+      "widgets_values": [
+       "MinimaxH3\\qwen3vl_32b_minimax_h3_ultra_uncensored_heretic_int8_convrot.safetensors",
+       "minimax",
+       "default"
+      ],
+      "widgets_values_named": {
+       "clip_name": "MinimaxH3\\qwen3vl_32b_minimax_h3_ultra_uncensored_heretic_int8_convrot.safetensors",
+       "type": "minimax",
+       "device": "default"
+      }
+     },
+     {
+      "id": 514,
+      "type": "MiniMaxH3ChunkEnhancedLoaderStar7",
+      "pos": [
+       -2055.675994391924,
+       5593.8536817524255
+      ],
+      "size": [
+       450.6903211049181,
+       67.58971799621577
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [
+       {
+        "localized_name": "H3 模型",
+        "name": "unet_name",
+        "type": "COMBO",
+        "widget": {
+         "name": "unet_name"
+        },
+        "link": null
+       }
+      ],
+      "outputs": [
+       {
+        "localized_name": "模型",
+        "name": "model",
+        "type": "MODEL",
+        "links": [
+         631
+        ]
+       }
+      ],
+      "properties": {
+       "Node name for S&R": "MiniMaxH3ChunkEnhancedLoaderStar7",
+       "cnr_id": "minimax-h3-chunk-star7",
+       "ver": "7da38d5087d7b2eb0b586f7887c7c8a810829bea",
+       "ue_properties": {
+        "widget_ue_connectable": {},
+        "input_ue_unconnectable": {},
+        "version": "7.5.2"
+       }
+      },
+      "widgets_values": [
+       "MiniMaxH3\\minimax_h3_hybrid_fl2va_ref2va_b25-49-int8.safetensors"
+      ],
+      "widgets_values_named": {
+       "unet_name": "MiniMaxH3\\minimax_h3_hybrid_fl2va_ref2va_b25-49-int8.safetensors"
+      },
+      "color": "#223",
+      "bgcolor": "#335"
+     },
+     {
+      "id": 359,
+      "type": "MarkdownNote",
+      "pos": [
+       -1512.815525912403,
+       5370.2190143441285
+      ],
+      "size": [
+       393.81124949425964,
+       175.21156885953405
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "title": "Lora注意事项",
+      "properties": {
+       "ue_properties": {
+        "widget_ue_connectable": {},
+        "version": "7.5.2",
+        "input_ue_unconnectable": {}
+       }
+      },
+      "widgets_values": [
+       "对于目前的测试来说，larryvrh的minimax_h3_turbo_v4_step600对于真实人物的油腻感较轻，更为自然，但是需要使用这个作者的专用lora加载器加载该lora，否则画面会模糊崩坏。也可以使用网盘中的minimax_h3_turbo_v4_step600_comfyui_T8-convert转化版直接用comfyui的lora加载器进行加载，无需使用特殊lora加载器。\n\n之前使用v4_step600日志中的报错是由于该lora匹配完整版模型，使用剪枝模型时由于部分模块无法对应产生报错，最新版已经兼容该问题。\n\nSigma Shift需要根据不同lora设定的进行改动，大部分情况4步lora为 6 / 3 ,8步为 12 / 3 ，绕过节点即可恢复默认 12 / 3 ，以实际lora公布参数为主。fast h3 v2模型需要使用vsa注意力，无需开启lora，sigma需要调整为10 / 3."
+      ],
+      "widgets_values_named": {
+       "text": "对于目前的测试来说，larryvrh的minimax_h3_turbo_v4_step600对于真实人物的油腻感较轻，更为自然，但是需要使用这个作者的专用lora加载器加载该lora，否则画面会模糊崩坏。也可以使用网盘中的minimax_h3_turbo_v4_step600_comfyui_T8-convert转化版直接用comfyui的lora加载器进行加载，无需使用特殊lora加载器。\n\n之前使用v4_step600日志中的报错是由于该lora匹配完整版模型，使用剪枝模型时由于部分模块无法对应产生报错，最新版已经兼容该问题。\n\nSigma Shift需要根据不同lora设定的进行改动，大部分情况4步lora为 6 / 3 ,8步为 12 / 3 ，绕过节点即可恢复默认 12 / 3 ，以实际lora公布参数为主。fast h3 v2模型需要使用vsa注意力，无需开启lora，sigma需要调整为10 / 3."
+      },
+      "color": "#432",
+      "bgcolor": "#653"
+     },
+     {
+      "id": 515,
+      "type": "VAELoader",
+      "pos": [
+       -2039.9334862769117,
+       6060.967436782177
+      ],
+      "size": [
+       441.1558562091618,
+       83.5899395388833
+      ],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "inputs": [
+       {
+        "localized_name": "vae名称",
+        "name": "vae_name",
+        "type": "COMBO",
+        "widget": {
+         "name": "vae_name"
+        },
+        "link": null
+       }
+      ],
+      "outputs": [
+       {
+        "localized_name": "VAE",
+        "name": "VAE",
+        "type": "VAE",
+        "links": [
+         634,
+         647
+        ]
+       }
+      ],
+      "properties": {
+       "cnr_id": "comfy-core",
+       "ver": "0.30.1",
+       "Node name for S&R": "VAELoader",
+       "models": [
+        {
+         "name": "minimax_h3_audio_vae_fp32.safetensors",
+         "directory": "vae",
+         "url": "https://huggingface.co/Comfy-Org/MiniMax-H3/resolve/main/vae/minimax_h3_audio_vae_fp32.safetensors"
+        }
+       ],
+       "ue_properties": {
+        "version": "7.5.2",
+        "widget_ue_connectable": {},
+        "input_ue_unconnectable": {}
+       }
+      },
+      "widgets_values": [
+       "MiniMaxH3\\minimax_h3_audio_vae_fp32.safetensors"
+      ],
+      "widgets_values_named": {
+       "vae_name": "MiniMaxH3\\minimax_h3_audio_vae_fp32.safetensors"
+      }
+     },
+     {
+      "id": 516,
+      "type": "MiniMaxH3SigmaShift",
+      "pos": [
+       -1511.1385394997587,
+       5860.205878078651
+      ],
+      "size": [
+       416.9005463110435,
+       82
+      ],
+      "flags": {},
+      "order": 15,
+      "mode": 0,
+      "inputs": [
+       {
+        "localized_name": "model",
+        "name": "model",
+        "type": "MODEL",
+        "link": 629
+       },
+       {
+        "localized_name": "视频偏移",
+        "name": "shift_video",
+        "type": "FLOAT",
+        "widget": {
+         "name": "shift_video"
+        },
+        "link": null
+       },
+       {
+        "localized_name": "音频偏移",
+        "name": "shift_audio",
+        "type": "FLOAT",
+        "widget": {
+         "name": "shift_audio"
+        },
+        "link": null
+       }
+      ],
+      "outputs": [
+       {
+        "localized_name": "模型",
+        "name": "MODEL",
+        "type": "MODEL",
+        "links": [
+         632
+        ]
+       }
+      ],
+      "properties": {
+       "cnr_id": "comfy-core",
+       "ver": "0.33.0",
+       "Node name for S&R": "MiniMaxH3SigmaShift",
+       "ue_properties": {
+        "widget_ue_connectable": {},
+        "input_ue_unconnectable": {},
+        "version": "7.5.2"
+       }
+      },
+      "widgets_values": [
+       6,
+       3
+      ],
+      "widgets_values_named": {
+       "shift_video": 6,
+       "shift_audio": 3
+      },
+      "color": "#332922",
+      "bgcolor": "#593930"
+     },
+     {
+      "id": 423,
+      "type": "MarkdownNote",
+      "pos": [
+       -1514.081344149102,
+       5225.053059243382
+      ],
+      "size": [
+       390.2617958289144,
+       95.58331059364991
+      ],
+      "flags": {},
+      "order": 8,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "title": "Lora注意事项",
+      "properties": {
+       "ue_properties": {
+        "widget_ue_connectable": {},
+        "version": "7.5.2",
+        "input_ue_unconnectable": {}
+       }
+      },
+      "widgets_values": [
+       "- 文件名：`h3-realism-people-t2v-i2v-r2v.safetensors`\n- **触发词：`r34l1sm`**\n- 推荐权重：0.6~1.0"
+      ],
+      "widgets_values_named": {
+       "text": "- 文件名：`h3-realism-people-t2v-i2v-r2v.safetensors`\n- **触发词：`r34l1sm`**\n- 推荐权重：0.6~1.0"
+      },
+      "color": "#432",
+      "bgcolor": "#653"
+     },
+     {
+      "id": 517,
+      "type": "LoraLoaderModelOnly",
+      "pos": [
+       -1511.1803006868656,
+       5731.188583182739
+      ],
+      "size": [
+       419.8643006951804,
+       85.51826185680875
+      ],
+      "flags": {},
+      "order": 14,
+      "mode": 0,
+      "inputs": [
+       {
+        "localized_name": "模型",
+        "name": "model",
+        "type": "MODEL",
+        "link": 630
+       },
+       {
+        "localized_name": "LoRA名称",
+        "name": "lora_name",
+        "type": "COMBO",
+        "widget": {
+         "name": "lora_name"
+        },
+        "link": null
+       },
+       {
+        "localized_name": "模型强度",
+        "name": "strength_model",
+        "type": "FLOAT",
+        "widget": {
+         "name": "strength_model"
+        },
+        "link": null
+       }
+      ],
+      "outputs": [
+       {
+        "localized_name": "模型",
+        "name": "MODEL",
+        "type": "MODEL",
+        "links": [
+         629
+        ]
+       }
+      ],
+      "properties": {
+       "cnr_id": "comfy-core",
+       "ver": "0.33.0",
+       "Node name for S&R": "LoraLoaderModelOnly",
+       "ue_properties": {
+        "widget_ue_connectable": {},
+        "input_ue_unconnectable": {},
+        "version": "7.5.2"
+       }
+      },
+      "widgets_values": [
+       "MiniMaxH3\\MysticXXX_MMH3-V1.safetensors",
+       0.5
+      ],
+      "widgets_values_named": {
+       "lora_name": "MiniMaxH3\\MysticXXX_MMH3-V1.safetensors",
+       "strength_model": 0.5
+      },
+      "color": "#332922",
+      "bgcolor": "#593930"
+     },
+     {
+      "id": 518,
+      "type": "LoraLoaderModelOnly",
+      "pos": [
+       -1515.3610406435673,
+       5604.099702398016
+      ],
+      "size": [
+       416.24151672628034,
+       86.5117655057993
+      ],
+      "flags": {},
+      "order": 13,
+      "mode": 0,
+      "inputs": [
+       {
+        "localized_name": "模型",
+        "name": "model",
+        "type": "MODEL",
+        "link": 631
+       },
+       {
+        "localized_name": "LoRA名称",
+        "name": "lora_name",
+        "type": "COMBO",
+        "widget": {
+         "name": "lora_name"
+        },
+        "link": null
+       },
+       {
+        "localized_name": "模型强度",
+        "name": "strength_model",
+        "type": "FLOAT",
+        "widget": {
+         "name": "strength_model"
+        },
+        "link": null
+       }
+      ],
+      "outputs": [
+       {
+        "localized_name": "模型",
+        "name": "MODEL",
+        "type": "MODEL",
+        "links": [
+         630
+        ]
+       }
+      ],
+      "properties": {
+       "cnr_id": "comfy-core",
+       "ver": "0.33.0",
+       "Node name for S&R": "LoraLoaderModelOnly",
+       "ue_properties": {
+        "widget_ue_connectable": {},
+        "input_ue_unconnectable": {},
+        "version": "7.5.2"
+       }
+      },
+      "widgets_values": [
+       "MiniMaxH3\\minimax_h3_dmad_full_dareties_v4_step600_comfy_fro.safetensors",
+       0.8
+      ],
+      "widgets_values_named": {
+       "lora_name": "MiniMaxH3\\minimax_h3_dmad_full_dareties_v4_step600_comfy_fro.safetensors",
+       "strength_model": 0.8
+      },
+      "color": "#332922",
+      "bgcolor": "#593930"
+     },
+     {
+      "id": 131,
+      "type": "RandomNoise",
+      "pos": [
+       -1518.039005604042,
+       6286.283323910556
+      ],
+      "size": [
+       404.0470095501116,
+       89.11022982889153
+      ],
+      "flags": {},
+      "order": 9,
+      "mode": 0,
+      "inputs": [
+       {
+        "localized_name": "噪波随机种",
+        "name": "noise_seed",
+        "type": "INT",
+        "widget": {
+         "name": "noise_seed"
+        },
+        "link": null
+       }
+      ],
+      "outputs": [
+       {
+        "label": "噪波生成",
+        "localized_name": "噪波",
+        "name": "NOISE",
+        "type": "NOISE",
+        "links": [
+         232
+        ]
+       }
+      ],
+      "properties": {
+       "cnr_id": "comfy-core",
+       "ver": "0.30.1",
+       "Node name for S&R": "RandomNoise",
+       "ue_properties": {
+        "version": "7.5.2",
+        "widget_ue_connectable": {},
+        "input_ue_unconnectable": {}
+       }
+      },
+      "widgets_values": [
+       395555030484348,
+       "fixed"
+      ],
+      "widgets_values_named": {
+       "noise_seed": 395555030484348,
+       "control_after_generate": "fixed"
+      }
+     },
+     {
+      "id": 308,
+      "type": "KSamplerSelect",
+      "pos": [
+       -1516.8965051534954,
+       6116.241161664305
+      ],
+      "size": [
+       407.1726353316924,
+       58
+      ],
+      "flags": {},
+      "order": 10,
+      "mode": 0,
+      "inputs": [
+       {
+        "localized_name": "采样器名称",
+        "name": "sampler_name",
+        "type": "COMBO",
+        "widget": {
+         "name": "sampler_name"
+        },
+        "link": null
+       }
+      ],
+      "outputs": [
+       {
+        "localized_name": "采样器",
+        "name": "SAMPLER",
+        "type": "SAMPLER",
+        "links": [
+         423
+        ]
+       }
+      ],
+      "properties": {
+       "cnr_id": "comfy-core",
+       "ver": "0.33.0",
+       "Node name for S&R": "KSamplerSelect",
+       "ue_properties": {
+        "widget_ue_connectable": {},
+        "input_ue_unconnectable": {},
+        "version": "7.5.2"
+       }
+      },
+      "widgets_values": [
+       "euler"
+      ],
+      "widgets_values_named": {
+       "sampler_name": "euler"
+      }
+     },
+     {
+      "id": 519,
+      "type": "ComfyMathExpression",
+      "pos": [
+       -1510.847715905,
+       6213.411742101562
+      ],
+      "size": [
+       360,
+       160
+      ],
+      "flags": {
+       "collapsed": true
+      },
+      "order": 24,
+      "mode": 0,
+      "inputs": [
+       {
+        "label": "values.a",
+        "localized_name": "a",
+        "name": "values.a",
+        "type": "FLOAT,INT,BOOLEAN",
+        "link": 641
+       },
+       {
+        "localized_name": "b",
+        "name": "values.b",
+        "shape": 7,
+        "type": "FLOAT,INT,BOOLEAN",
+        "link": null
+       },
+       {
+        "label": "expression",
+        "localized_name": "表达式",
+        "name": "expression",
+        "type": "STRING",
+        "widget": {
+         "name": "expression"
+        },
+        "link": null
+       }
+      ],
+      "outputs": [
+       {
+        "label": "FLOAT",
+        "localized_name": "浮点",
+        "name": "FLOAT",
+        "type": "FLOAT",
+        "links": []
+       },
+       {
+        "label": "INT",
+        "localized_name": "整数",
+        "name": "INT",
+        "type": "INT",
+        "links": [
+         659
+        ]
+       },
+       {
+        "label": "BOOL",
+        "localized_name": "布尔值",
+        "name": "BOOL",
+        "type": "BOOLEAN",
+        "links": []
+       }
+      ],
+      "properties": {
+       "cnr_id": "comfy-core",
+       "ver": "0.30.1",
+       "Node name for S&R": "ComfyMathExpression",
+       "ue_properties": {
+        "version": "7.5.2",
+        "widget_ue_connectable": {},
+        "input_ue_unconnectable": {}
+       }
+      },
+      "widgets_values": [
+       "max(5, round(a * 24)) + (5 - (max(5, round(a * 24)) % 17)) % 17"
+      ],
+      "widgets_values_named": {
+       "expression": "max(5, round(a * 24)) + (5 - (max(5, round(a * 24)) % 17)) % 17"
+      }
+     },
+     {
+      "id": 128,
+      "type": "BasicGuider",
+      "pos": [
+       -1049.0384466598775,
+       6212.258303896264
+      ],
+      "size": [
+       405.90327018588414,
+       58.24219602411267
+      ],
+      "flags": {},
+      "order": 19,
+      "mode": 0,
+      "inputs": [
+       {
+        "label": "模型",
+        "localized_name": "模型",
+        "name": "model",
+        "type": "MODEL",
+        "link": 602
+       },
+       {
+        "label": "条件",
+        "localized_name": "条件",
+        "name": "conditioning",
+        "type": "CONDITIONING",
+        "link": 386
+       }
+      ],
+      "outputs": [
+       {
+        "label": "引导",
+        "localized_name": "引导器",
+        "name": "GUIDER",
+        "type": "GUIDER",
+        "links": [
+         233
+        ]
+       }
+      ],
+      "properties": {
+       "cnr_id": "comfy-core",
+       "ver": "0.30.1",
+       "Node name for S&R": "BasicGuider",
+       "ue_properties": {
+        "version": "7.5.2",
+        "widget_ue_connectable": {},
+        "input_ue_unconnectable": {}
+       }
+      }
+     },
+     {
+      "id": 520,
+      "type": "MiniMaxH3ActivationChunkStar7",
+      "pos": [
+       -1041.677516920065,
+       5716.725909267077
+      ],
+      "size": [
+       413.78268769986244,
+       299.7134734381425
+      ],
+      "flags": {},
+      "order": 16,
+      "mode": 0,
+      "inputs": [
+       {
+        "localized_name": "模型",
+        "name": "model",
+        "type": "MODEL",
+        "link": 632
+       },
+       {
+        "localized_name": "RoPE 分块大小",
+        "name": "chunk_tokens",
+        "type": "INT",
+        "widget": {
+         "name": "chunk_tokens"
+        },
+        "link": null
+       },
+       {
+        "localized_name": "显存不足时自动降档",
+        "name": "auto_halve_on_oom",
+        "type": "BOOLEAN",
+        "widget": {
+         "name": "auto_halve_on_oom"
+        },
+        "link": null
+       },
+       {
+        "localized_name": "显示运行详情",
+        "name": "verbose",
+        "type": "BOOLEAN",
+        "widget": {
+         "name": "verbose"
+        },
+        "link": null
+       },
+       {
+        "localized_name": "MLP 分块大小（主要显存调节）",
+        "name": "mlp_chunk_tokens",
+        "type": "INT",
+        "widget": {
+         "name": "mlp_chunk_tokens"
+        },
+        "link": null
+       },
+       {
+        "localized_name": "输出显存保护（可能降速）",
+        "name": "disable_dynamic_prefetch",
+        "type": "COMBO",
+        "widget": {
+         "name": "disable_dynamic_prefetch"
+        },
+        "link": null
+       },
+       {
+        "localized_name": "QKV 分块大小（参考显存调节）",
+        "name": "qkv_chunk_tokens",
+        "type": "INT",
+        "widget": {
+         "name": "qkv_chunk_tokens"
+        },
+        "link": null
+       },
+       {
+        "localized_name": "out_proj 兜底分块（参考显存调节）",
+        "name": "out_proj_chunk_tokens",
+        "type": "INT",
+        "widget": {
+         "name": "out_proj_chunk_tokens"
+        },
+        "link": null
+       },
+       {
+        "localized_name": "复用分块权重（提速）",
+        "name": "reuse_mlp_weights",
+        "type": "BOOLEAN",
+        "widget": {
+         "name": "reuse_mlp_weights"
+        },
+        "link": null
+       },
+       {
+        "localized_name": "注意力加速方式",
+        "name": "attention_backend",
+        "type": "COMBO",
+        "widget": {
+         "name": "attention_backend"
+        },
+        "link": null
+       }
+      ],
+      "outputs": [
+       {
+        "localized_name": "模型",
+        "name": "model",
+        "type": "MODEL",
+        "links": [
+         471,
+         644
+        ]
+       }
+      ],
+      "properties": {
+       "Node name for S&R": "MiniMaxH3ActivationChunkStar7",
+       "cnr_id": "minimax-h3-chunk-star7",
+       "ver": "ec35fe2a344bd5e66dc545000a64d33a9087ff10",
+       "ue_properties": {
+        "widget_ue_connectable": {},
+        "input_ue_unconnectable": {},
+        "version": "7.5.2"
+       }
+      },
+      "widgets_values": [
+       8192,
+       true,
+       true,
+       8192,
+       8192,
+       4096,
+       "off",
+       true,
+       "comfy_kitchen_int8"
+      ],
+      "widgets_values_named": {
+       "chunk_tokens": 8192,
+       "auto_halve_on_oom": true,
+       "verbose": true,
+       "mlp_chunk_tokens": 8192,
+       "qkv_chunk_tokens": 8192,
+       "out_proj_chunk_tokens": 4096,
+       "disable_dynamic_prefetch": "off",
+       "reuse_mlp_weights": true,
+       "attention_backend": "comfy_kitchen_int8"
+      },
+      "color": "#223",
+      "bgcolor": "#335"
+     },
+     {
+      "id": 351,
+      "type": "MarkdownNote",
+      "pos": [
+       -1006.9889387073131,
+       5248.403232224139
+      ],
+      "size": [
+       396.9297126852117,
+       175.01539411555586
+      ],
+      "flags": {},
+      "order": 11,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "title": "Sigma Shift与分块加速提醒事项",
+      "properties": {
+       "ue_properties": {
+        "widget_ue_connectable": {},
+        "version": "7.5.2",
+        "input_ue_unconnectable": {}
+       }
+      },
+      "widgets_values": [
+       "注意力加速切记按照自己的显卡选择，20系选择sm75系列，这个是为了20系专门预编译好的。新架构选择sm80+，ck是通用的，或者选择existing然后在前面自行连接kjsage等注意力加速节点。\n\n开启VEDA加速需要下载minimax_h3_t2va_veda_8nfe_600step_preview_fp8.safetensors模型放置在ComfyUI\\models\\veda目录下\n\n可以和ck同时开启使用"
+      ],
+      "widgets_values_named": {
+       "text": "注意力加速切记按照自己的显卡选择，20系选择sm75系列，这个是为了20系专门预编译好的。新架构选择sm80+，ck是通用的，或者选择existing然后在前面自行连接kjsage等注意力加速节点。\n\n开启VEDA加速需要下载minimax_h3_t2va_veda_8nfe_600step_preview_fp8.safetensors模型放置在ComfyUI\\models\\veda目录下\n\n可以和ck同时开启使用"
+      },
+      "color": "#432",
+      "bgcolor": "#653"
+     },
+     {
+      "id": 521,
+      "type": "MiniMaxH3MaterialPromptStar7",
+      "pos": [
+       -1486.2875886929855,
+       6581.033049272797
+      ],
+      "size": [
+       390,
+       756
+      ],
+      "flags": {},
+      "order": 25,
+      "mode": 0,
+      "inputs": [
+       {
+        "label": "模型",
+        "localized_name": "模型",
+        "name": "model",
+        "type": "MODEL",
+        "link": 644
+       },
+       {
+        "label": "文本编码器",
+        "localized_name": "文本编码器",
+        "name": "clip",
+        "type": "CLIP",
+        "link": 645
+       },
+       {
+        "label": "视频 VAE",
+        "localized_name": "视频 VAE",
+        "name": "video_vae",
+        "type": "VAE",
+        "link": 646
+       },
+       {
+        "label": "音频 VAE",
+        "localized_name": "音频 VAE",
+        "name": "audio_vae",
+        "type": "VAE",
+        "link": 647
+       },
+       {
+        "label": "驱动音频",
+        "localized_name": "驱动音频",
+        "name": "drive_audio",
+        "shape": 7,
+        "type": "AUDIO",
+        "link": null
+       },
+       {
+        "label": "最终输出音频",
+        "localized_name": "最终输出音频",
+        "name": "final_audio",
+        "shape": 7,
+        "type": "AUDIO",
+        "link": null
+       },
+       {
+        "label": "首帧",
+        "localized_name": "首帧",
+        "name": "first_frame",
+        "shape": 7,
+        "type": "IMAGE",
+        "link": null
+       },
+       {
+        "label": "尾帧",
+        "localized_name": "尾帧",
+        "name": "last_frame",
+        "shape": 7,
+        "type": "IMAGE",
+        "link": null
+       },
+       {
+        "label": "参考图 1 - <Picture 1>",
+        "localized_name": "参考图 1 - <Picture 1>",
+        "name": "ref_images.ref_image_0",
+        "shape": 7,
+        "type": "IMAGE",
+        "link": 648
+       },
+       {
+        "label": "参考图 2 - <Picture 2>",
+        "localized_name": "参考图 2 - <Picture 2>",
+        "name": "ref_images.ref_image_1",
+        "shape": 7,
+        "type": "IMAGE",
+        "link": 649
+       },
+       {
+        "label": "参考图 3 - <Picture 3>",
+        "localized_name": "参考图 3 - <Picture 3>",
+        "name": "ref_images.ref_image_2",
+        "shape": 7,
+        "type": "IMAGE",
+        "link": 650
+       },
+       {
+        "label": "参考图 4 - <Picture 4>",
+        "localized_name": "参考图 4 - <Picture 4>",
+        "name": "ref_images.ref_image_3",
+        "shape": 7,
+        "type": "IMAGE",
+        "link": 651
+       },
+       {
+        "label": "参考图 5 - <Picture 5>",
+        "localized_name": "参考图 5 - <Picture 5>",
+        "name": "ref_images.ref_image_4",
+        "shape": 7,
+        "type": "IMAGE",
+        "link": 652
+       },
+       {
+        "label": "参考图 6 - <Picture 6>",
+        "localized_name": "参考图 6 - <Picture 6>",
+        "name": "ref_images.ref_image_5",
+        "shape": 7,
+        "type": "IMAGE",
+        "link": 653
+       },
+       {
+        "label": "参考图 7 - <Picture 7>",
+        "localized_name": "参考图 7 - <Picture 7>",
+        "name": "ref_images.ref_image_6",
+        "shape": 7,
+        "type": "IMAGE",
+        "link": 654
+       },
+       {
+        "label": "参考图 8 - <Picture 8>",
+        "localized_name": "参考图 8 - <Picture 8>",
+        "name": "ref_images.ref_image_7",
+        "shape": 7,
+        "type": "IMAGE",
+        "link": 655
+       },
+       {
+        "label": "参考图 9 - <Picture 9>",
+        "localized_name": "参考图 9 - <Picture 9>",
+        "name": "ref_images.ref_image_8",
+        "shape": 7,
+        "type": "IMAGE",
+        "link": 656
+       },
+       {
+        "label": "参考视频 1",
+        "localized_name": "参考视频 1",
+        "name": "ref_video_0",
+        "shape": 7,
+        "type": "IMAGE",
+        "link": null
+       },
+       {
+        "label": "参考视频 2",
+        "localized_name": "参考视频 2",
+        "name": "ref_video_1",
+        "shape": 7,
+        "type": "IMAGE",
+        "link": null
+       },
+       {
+        "label": "参考视频 3",
+        "localized_name": "参考视频 3",
+        "name": "ref_video_2",
+        "shape": 7,
+        "type": "IMAGE",
+        "link": null
+       },
+       {
+        "label": "参考视频音频 1",
+        "localized_name": "参考视频音频 1",
+        "name": "ref_video_audio_0",
+        "shape": 7,
+        "type": "AUDIO",
+        "link": null
+       },
+       {
+        "label": "参考视频音频 2",
+        "localized_name": "参考视频音频 2",
+        "name": "ref_video_audio_1",
+        "shape": 7,
+        "type": "AUDIO",
+        "link": null
+       },
+       {
+        "label": "参考视频音频 3",
+        "localized_name": "参考视频音频 3",
+        "name": "ref_video_audio_2",
+        "shape": 7,
+        "type": "AUDIO",
+        "link": null
+       },
+       {
+        "label": "参考音频 1 - <Audio 1>",
+        "localized_name": "参考音频 1 - <Audio 1>",
+        "name": "ref_audio_0",
+        "shape": 7,
+        "type": "AUDIO",
+        "link": 657
+       },
+       {
+        "label": "参考音频 2 - <Audio 2>",
+        "localized_name": "参考音频 2 - <Audio 2>",
+        "name": "ref_audio_1",
+        "shape": 7,
+        "type": "AUDIO",
+        "link": 658
+       },
+       {
+        "label": "参考音频 3 - <Audio 3>",
+        "localized_name": "参考音频 3 - <Audio 3>",
+        "name": "ref_audio_2",
+        "shape": 7,
+        "type": "AUDIO",
+        "link": 662
+       },
+       {
+        "label": "提示词",
+        "localized_name": "提示词",
+        "name": "prompt",
+        "type": "STRING",
+        "widget": {
+         "name": "prompt"
+        },
+        "link": 663
+       },
+       {
+        "label": "宽度",
+        "localized_name": "宽度",
+        "name": "width",
+        "type": "INT",
+        "widget": {
+         "name": "width"
+        },
+        "link": 661
+       },
+       {
+        "label": "高度",
+        "localized_name": "高度",
+        "name": "height",
+        "type": "INT",
+        "widget": {
+         "name": "height"
+        },
+        "link": 660
+       },
+       {
+        "label": "帧数",
+        "localized_name": "帧数",
+        "name": "length",
+        "type": "INT",
+        "widget": {
+         "name": "length"
+        },
+        "link": 659
+       },
+       {
+        "label": "任务类型",
+        "localized_name": "任务类型",
+        "name": "task_type",
+        "type": "COMBO",
+        "widget": {
+         "name": "task_type"
+        },
+        "link": null
+       },
+       {
+        "label": "音频模式",
+        "localized_name": "音频模式",
+        "name": "audio_mode",
+        "type": "COMBO",
+        "widget": {
+         "name": "audio_mode"
+        },
+        "link": null
+       },
+       {
+        "label": "重混强度（仅重混模式）",
+        "localized_name": "重混强度（仅重混模式）",
+        "name": "audio_denoise_strength",
+        "type": "FLOAT",
+        "widget": {
+         "name": "audio_denoise_strength"
+        },
+        "link": null
+       },
+       {
+        "label": "参考素材尺寸",
+        "localized_name": "参考素材尺寸",
+        "name": "reference_quality",
+        "type": "COMBO",
+        "widget": {
+         "name": "reference_quality"
+        },
+        "link": null
+       }
+      ],
+      "outputs": [
+       {
+        "label": "模型",
+        "localized_name": "模型",
+        "name": "模型",
+        "type": "MODEL",
+        "links": [
+         602
+        ]
+       },
+       {
+        "label": "正面条件",
+        "localized_name": "正面条件",
+        "name": "正面条件",
+        "type": "CONDITIONING",
+        "links": [
+         386
+        ]
+       },
+       {
+        "label": "音视频潜空间",
+        "localized_name": "音视频潜空间",
+        "name": "音视频潜空间",
+        "type": "LATENT",
+        "links": [
+         385
+        ]
+       },
+       {
+        "label": "输出音频",
+        "localized_name": "输出音频",
+        "name": "输出音频",
+        "type": "AUDIO",
+        "links": []
+       },
+       {
+        "label": "采样上下文",
+        "localized_name": "采样上下文",
+        "name": "采样上下文",
+        "type": "STAR7_H3_REFINE_CONTEXT",
+        "links": []
+       },
+       {
+        "label": "运行报告",
+        "localized_name": "运行报告",
+        "name": "运行报告",
+        "type": "STRING",
+        "links": []
+       }
+      ],
+      "properties": {
+       "Node name for S&R": "MiniMaxH3MaterialPromptStar7",
+       "cnr_id": "minimax-h3-chunk-star7",
+       "ver": "36c35edcc3704686dbb4535ea6b572be8c1519f5",
+       "ue_properties": {
+        "version": "7.5.2",
+        "widget_ue_connectable": {
+         "prompt": true,
+         "width": true,
+         "height": true,
+         "length": true
+        },
+        "input_ue_unconnectable": {}
+       }
+      },
+      "widgets_values": [
+       "",
+       1344,
+       768,
+       124,
+       "自动判断 / Auto",
+       "仅作音频参考 / Reference Only",
+       0.35,
+       "保留高分辨率参考 / Max（显存较高）"
+      ],
+      "widgets_values_named": {
+       "prompt": "",
+       "width": 1344,
+       "height": 768,
+       "length": 124,
+       "task_type": "自动判断 / Auto",
+       "audio_mode": "仅作音频参考 / Reference Only",
+       "audio_denoise_strength": 0.35,
+       "reference_quality": "保留高分辨率参考 / Max（显存较高）"
+      },
+      "color": "#223",
+      "bgcolor": "#335"
+     },
+     {
+      "id": 127,
+      "type": "SamplerCustomAdvanced",
+      "pos": [
+       -1026.3758360490312,
+       6380.5418729335415
+      ],
+      "size": [
+       398.08809652245816,
+       338
+      ],
+      "flags": {},
+      "order": 18,
+      "mode": 0,
+      "inputs": [
+       {
+        "label": "噪波生成",
+        "localized_name": "噪波",
+        "name": "noise",
+        "type": "NOISE",
+        "link": 232
+       },
+       {
+        "label": "引导",
+        "localized_name": "引导器",
+        "name": "guider",
+        "type": "GUIDER",
+        "link": 233
+       },
+       {
+        "label": "采样器",
+        "localized_name": "采样器",
+        "name": "sampler",
+        "type": "SAMPLER",
+        "link": 423
+       },
+       {
+        "label": "Sigmas",
+        "localized_name": "西格玛",
+        "name": "sigmas",
+        "type": "SIGMAS",
+        "link": 235
+       },
+       {
+        "label": "Latent",
+        "localized_name": "Latent图像",
+        "name": "latent_image",
+        "type": "LATENT",
+        "link": 385
+       }
+      ],
+      "outputs": [
+       {
+        "label": "输出",
+        "localized_name": "Latent",
+        "name": "output",
+        "type": "LATENT",
+        "links": [
+         642
+        ]
+       },
+       {
+        "label": "降噪输出",
+        "localized_name": "降噪Latent",
+        "name": "denoised_output",
+        "type": "LATENT",
+        "links": []
+       }
+      ],
+      "properties": {
+       "cnr_id": "comfy-core",
+       "ver": "0.30.1",
+       "Node name for S&R": "SamplerCustomAdvanced",
+       "ue_properties": {
+        "version": "7.5.2",
+        "widget_ue_connectable": {},
+        "input_ue_unconnectable": {}
+       }
+      }
+     },
+     {
+      "id": 500,
+      "type": "AVLatentSave",
+      "pos": [
+       -552.7669751317967,
+       6399.611015783039
+      ],
+      "size": [
+       360,
+       96
+      ],
+      "flags": {},
+      "order": 20,
+      "mode": 0,
+      "inputs": [
+       {
+        "localized_name": "samples",
+        "name": "samples",
+        "type": "LATENT",
+        "link": 642
+       },
+       {
+        "localized_name": "save_path",
+        "name": "save_path",
+        "type": "STRING",
+        "widget": {
+         "name": "save_path"
+        },
+        "link": 643
+       }
+      ],
+      "outputs": [
+       {
+        "localized_name": "samples",
+        "name": "samples",
+        "type": "LATENT",
+        "links": [
+         633
+        ]
+       }
+      ],
+      "properties": {
+       "aux_id": "winchao110/ComfyUI-Drama3Panel",
+       "ver": "9e77d844dfb25db52d9b087c2dd01de1be9007c8",
+       "Node name for S&R": "AVLatentSave"
+      },
+      "widgets_values": [
+       "avlatents/一采"
+      ],
+      "widgets_values_named": {
+       "save_path": "avlatents/一采"
+      }
+     },
+     {
+      "id": 522,
+      "type": "MarkdownNote",
+      "pos": [
+       -574.5731378587948,
+       6717.034758252946
+      ],
+      "size": [
+       430,
+       210
+      ],
+      "flags": {},
+      "order": 12,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "title": "两段式 · 第 1 段（这段）",
+      "properties": {
+       "ue_properties": {
+        "version": "7.5.2",
+        "widget_ue_connectable": {},
+        "input_ue_unconnectable": {}
+       }
+      },
+      "widgets_values": [
+       "**这一段只跑一采，把 AV latent 存盘，不出视频。**\n\n1. 参数、提示词、参考图/音频照旧，从左边一路连到采样器；\n2. 采样结果接到 `AV Latent 保存`，前缀默认 `avlatents/一采`，\n   实际落在 `ComfyUI/output/avlatents/一采_00001_.avlatent`（约 10~30 MB）；\n3. 想换种子重跑，就再存一份，文件名会自己往后编号；\n4. 然后打开第 2 段工作流 `MiniMax-H3-Star7_2_二采放大出片`，\n   在 `AV Latent 读取` 里选这份文件（或保持「最新生成的」）继续。\n\n> 存文件只动磁盘，不占显存；二采可以反复试参数，不必再烧一遍一采。"
+      ],
+      "widgets_values_named": {
+       "text": "**这一段只跑一采，把 AV latent 存盘，不出视频。**\n\n1. 参数、提示词、参考图/音频照旧，从左边一路连到采样器；\n2. 采样结果接到 `AV Latent 保存`，前缀默认 `avlatents/一采`，\n   实际落在 `ComfyUI/output/avlatents/一采_00001_.avlatent`（约 10~30 MB）；\n3. 想换种子重跑，就再存一份，文件名会自己往后编号；\n4. 然后打开第 2 段工作流 `MiniMax-H3-Star7_2_二采放大出片`，\n   在 `AV Latent 读取` 里选这份文件（或保持「最新生成的」）继续。\n\n> 存文件只动磁盘，不占显存；二采可以反复试参数，不必再烧一遍一采。"
+      },
+      "color": "#432",
+      "bgcolor": "#653"
+     },
+     {
+      "id": 523,
+      "type": "MiniMaxH3ChunkedDecodeStar7",
+      "pos": [
+       -144.9028197851958,
+       6292.804517965312
+      ],
+      "size": [
+       227.6763671875,
+       66
+      ],
+      "flags": {
+       "collapsed": false
+      },
+      "order": 26,
+      "mode": 0,
+      "inputs": [
+       {
+        "label": "音视频潜空间",
+        "localized_name": "音视频潜空间",
+        "name": "av_latent",
+        "type": "LATENT",
+        "link": 633
+       },
+       {
+        "label": "视频 VAE",
+        "localized_name": "视频 VAE",
+        "name": "video_vae",
+        "type": "VAE",
+        "link": 609
+       },
+       {
+        "label": "音频 VAE",
+        "localized_name": "音频 VAE",
+        "name": "audio_vae",
+        "type": "VAE",
+        "link": 634
+       }
+      ],
+      "outputs": [
+       {
+        "label": "视频画面",
+        "localized_name": "视频画面",
+        "name": "frames",
+        "type": "IMAGE",
+        "links": [
+         635
+        ]
+       },
+       {
+        "label": "输出音频",
+        "localized_name": "输出音频",
+        "name": "audio",
+        "type": "AUDIO",
+        "links": [
+         606
+        ]
+       },
+       {
+        "label": "运行报告",
+        "localized_name": "运行报告",
+        "name": "report",
+        "type": "STRING",
+        "links": []
+       }
+      ],
+      "properties": {
+       "Node name for S&R": "MiniMaxH3ChunkedDecodeStar7"
+      }
+     },
+     {
+      "id": 504,
+      "type": "CreateVideo",
+      "pos": [
+       161.26199151874152,
+       6290.938948643339
+      ],
+      "size": [
+       294.62563609444913,
+       218.02669448143286
+      ],
+      "flags": {},
+      "order": 21,
+      "mode": 0,
+      "inputs": [
+       {
+        "localized_name": "图像",
+        "name": "images",
+        "type": "IMAGE",
+        "link": 635
+       },
+       {
+        "localized_name": "音频",
+        "name": "audio",
+        "shape": 7,
+        "type": "AUDIO",
+        "link": 606
+       },
+       {
+        "localized_name": "帧率",
+        "name": "fps",
+        "type": "FLOAT",
+        "widget": {
+         "name": "fps"
+        },
+        "link": null
+       },
+       {
+        "localized_name": "bit_depth",
+        "name": "bit_depth",
+        "shape": 7,
+        "type": "COMBO",
+        "widget": {
+         "name": "bit_depth"
+        },
+        "link": null
+       },
+       {
+        "localized_name": "color_space",
+        "name": "color_space",
+        "shape": 7,
+        "type": "COMBO",
+        "widget": {
+         "name": "color_space"
+        },
+        "link": null
+       },
+       {
+        "localized_name": "chroma_subsampling",
+        "name": "chroma_subsampling",
+        "shape": 7,
+        "type": "COMBO",
+        "widget": {
+         "name": "chroma_subsampling"
+        },
+        "link": null
+       },
+       {
+        "localized_name": "codec",
+        "name": "codec",
+        "shape": 7,
+        "type": "COMBO",
+        "widget": {
+         "name": "codec"
+        },
+        "link": null
+       }
+      ],
+      "outputs": [
+       {
+        "localized_name": "视频",
+        "name": "VIDEO",
+        "type": "VIDEO",
+        "links": [
+         640
+        ]
+       }
+      ],
+      "properties": {
+       "cnr_id": "comfy-core",
+       "ver": "0.47.0",
+       "Node name for S&R": "CreateVideo"
+      },
+      "widgets_values": [
+       24,
+       8,
+       "sRGB",
+       "auto",
+       "none"
+      ],
+      "widgets_values_named": {
+       "fps": 24,
+       "bit_depth": 8,
+       "color_space": "sRGB",
+       "chroma_subsampling": "auto",
+       "codec": "none"
+      }
+     }
+    ],
+    "groups": [
+     {
+      "id": 8,
+      "title": "时间/s",
+      "bounding": [
+       -2226.916897919042,
+       6188.628411686872,
+       286.14724509903135,
+       224.0189755393685
+      ],
+      "color": "#3f789e",
+      "flags": {}
+     },
+     {
+      "id": 9,
+      "title": "视频比例与分辨率",
+      "bounding": [
+       -2166.3064035988855,
+       6618.5868969560415,
+       320.45603772830236,
+       279.954659306768
+      ],
+      "color": "#3f789e",
+      "flags": {}
+     },
+     {
+      "id": 10,
+      "title": "步数",
+      "bounding": [
+       -1844.697603781888,
+       6355.318503536935,
+       285.6685726779142,
+       224.2816856823174
+      ],
+      "color": "#3f789e",
+      "flags": {}
+     }
+    ],
+    "links": [
+     {
+      "id": 471,
+      "origin_id": 520,
+      "origin_slot": 0,
+      "target_id": 126,
+      "target_slot": 0,
+      "type": "MODEL"
+     },
+     {
+      "id": 629,
+      "origin_id": 517,
+      "origin_slot": 0,
+      "target_id": 516,
+      "target_slot": 0,
+      "type": "MODEL"
+     },
+     {
+      "id": 630,
+      "origin_id": 518,
+      "origin_slot": 0,
+      "target_id": 517,
+      "target_slot": 0,
+      "type": "MODEL"
+     },
+     {
+      "id": 631,
+      "origin_id": 514,
+      "origin_slot": 0,
+      "target_id": 518,
+      "target_slot": 0,
+      "type": "MODEL"
+     },
+     {
+      "id": 602,
+      "origin_id": 521,
+      "origin_slot": 0,
+      "target_id": 128,
+      "target_slot": 0,
+      "type": "MODEL"
+     },
+     {
+      "id": 386,
+      "origin_id": 521,
+      "origin_slot": 1,
+      "target_id": 128,
+      "target_slot": 1,
+      "type": "CONDITIONING"
+     },
+     {
+      "id": 632,
+      "origin_id": 516,
+      "origin_slot": 0,
+      "target_id": 520,
+      "target_slot": 0,
+      "type": "MODEL"
+     },
+     {
+      "id": 232,
+      "origin_id": 131,
+      "origin_slot": 0,
+      "target_id": 127,
+      "target_slot": 0,
+      "type": "NOISE"
+     },
+     {
+      "id": 233,
+      "origin_id": 128,
+      "origin_slot": 0,
+      "target_id": 127,
+      "target_slot": 1,
+      "type": "GUIDER"
+     },
+     {
+      "id": 423,
+      "origin_id": 308,
+      "origin_slot": 0,
+      "target_id": 127,
+      "target_slot": 2,
+      "type": "SAMPLER"
+     },
+     {
+      "id": 235,
+      "origin_id": 126,
+      "origin_slot": 0,
+      "target_id": 127,
+      "target_slot": 3,
+      "type": "SIGMAS"
+     },
+     {
+      "id": 385,
+      "origin_id": 521,
+      "origin_slot": 2,
+      "target_id": 127,
+      "target_slot": 4,
+      "type": "LATENT"
+     },
+     {
+      "id": 633,
+      "origin_id": 500,
+      "origin_slot": 0,
+      "target_id": 523,
+      "target_slot": 0,
+      "type": "LATENT"
+     },
+     {
+      "id": 609,
+      "origin_id": 512,
+      "origin_slot": 0,
+      "target_id": 523,
+      "target_slot": 1,
+      "type": "VAE"
+     },
+     {
+      "id": 634,
+      "origin_id": 515,
+      "origin_slot": 0,
+      "target_id": 523,
+      "target_slot": 2,
+      "type": "VAE"
+     },
+     {
+      "id": 635,
+      "origin_id": 523,
+      "origin_slot": 0,
+      "target_id": 504,
+      "target_slot": 0,
+      "type": "IMAGE"
+     },
+     {
+      "id": 606,
+      "origin_id": 523,
+      "origin_slot": 1,
+      "target_id": 504,
+      "target_slot": 1,
+      "type": "AUDIO"
+     },
+     {
+      "id": 636,
+      "origin_id": -10,
+      "origin_slot": 0,
+      "target_id": 510,
+      "target_slot": 0,
+      "type": "FLOAT"
+     },
+     {
+      "id": 637,
+      "origin_id": -10,
+      "origin_slot": 1,
+      "target_id": 509,
+      "target_slot": 0,
+      "type": "COMBO"
+     },
+     {
+      "id": 638,
+      "origin_id": -10,
+      "origin_slot": 2,
+      "target_id": 509,
+      "target_slot": 1,
+      "type": "FLOAT"
+     },
+     {
+      "id": 639,
+      "origin_id": -10,
+      "origin_slot": 3,
+      "target_id": 126,
+      "target_slot": 2,
+      "type": "INT"
+     },
+     {
+      "id": 640,
+      "origin_id": 504,
+      "origin_slot": 0,
+      "target_id": -20,
+      "target_slot": 0,
+      "type": "VIDEO"
+     },
+     {
+      "id": 642,
+      "origin_id": 127,
+      "origin_slot": 0,
+      "target_id": 500,
+      "target_slot": 0,
+      "type": "LATENT"
+     },
+     {
+      "id": 643,
+      "origin_id": -10,
+      "origin_slot": 4,
+      "target_id": 500,
+      "target_slot": 1,
+      "type": "STRING"
+     },
+     {
+      "id": 641,
+      "origin_id": 510,
+      "origin_slot": 0,
+      "target_id": 519,
+      "target_slot": 0,
+      "type": "FLOAT"
+     },
+     {
+      "id": 644,
+      "origin_id": 520,
+      "origin_slot": 0,
+      "target_id": 521,
+      "target_slot": 0,
+      "type": "MODEL"
+     },
+     {
+      "id": 645,
+      "origin_id": 513,
+      "origin_slot": 0,
+      "target_id": 521,
+      "target_slot": 1,
+      "type": "CLIP"
+     },
+     {
+      "id": 646,
+      "origin_id": 512,
+      "origin_slot": 0,
+      "target_id": 521,
+      "target_slot": 2,
+      "type": "VAE"
+     },
+     {
+      "id": 647,
+      "origin_id": 515,
+      "origin_slot": 0,
+      "target_id": 521,
+      "target_slot": 3,
+      "type": "VAE"
+     },
+     {
+      "id": 648,
+      "origin_id": -10,
+      "origin_slot": 5,
+      "target_id": 521,
+      "target_slot": 8,
+      "type": "IMAGE"
+     },
+     {
+      "id": 649,
+      "origin_id": -10,
+      "origin_slot": 6,
+      "target_id": 521,
+      "target_slot": 9,
+      "type": "IMAGE"
+     },
+     {
+      "id": 650,
+      "origin_id": -10,
+      "origin_slot": 7,
+      "target_id": 521,
+      "target_slot": 10,
+      "type": "IMAGE"
+     },
+     {
+      "id": 651,
+      "origin_id": -10,
+      "origin_slot": 8,
+      "target_id": 521,
+      "target_slot": 11,
+      "type": "IMAGE"
+     },
+     {
+      "id": 652,
+      "origin_id": -10,
+      "origin_slot": 9,
+      "target_id": 521,
+      "target_slot": 12,
+      "type": "IMAGE"
+     },
+     {
+      "id": 653,
+      "origin_id": -10,
+      "origin_slot": 10,
+      "target_id": 521,
+      "target_slot": 13,
+      "type": "IMAGE"
+     },
+     {
+      "id": 654,
+      "origin_id": -10,
+      "origin_slot": 11,
+      "target_id": 521,
+      "target_slot": 14,
+      "type": "IMAGE"
+     },
+     {
+      "id": 655,
+      "origin_id": -10,
+      "origin_slot": 12,
+      "target_id": 521,
+      "target_slot": 15,
+      "type": "IMAGE"
+     },
+     {
+      "id": 656,
+      "origin_id": -10,
+      "origin_slot": 13,
+      "target_id": 521,
+      "target_slot": 16,
+      "type": "IMAGE"
+     },
+     {
+      "id": 658,
+      "origin_id": -10,
+      "origin_slot": 15,
+      "target_id": 521,
+      "target_slot": 24,
+      "type": "AUDIO"
+     },
+     {
+      "id": 662,
+      "origin_id": -10,
+      "origin_slot": 16,
+      "target_id": 521,
+      "target_slot": 25,
+      "type": "AUDIO"
+     },
+     {
+      "id": 661,
+      "origin_id": 509,
+      "origin_slot": 0,
+      "target_id": 521,
+      "target_slot": 27,
+      "type": "INT"
+     },
+     {
+      "id": 660,
+      "origin_id": 509,
+      "origin_slot": 1,
+      "target_id": 521,
+      "target_slot": 28,
+      "type": "INT"
+     },
+     {
+      "id": 659,
+      "origin_id": 519,
+      "origin_slot": 1,
+      "target_id": 521,
+      "target_slot": 29,
+      "type": "INT"
+     },
+     {
+      "id": 657,
+      "origin_id": -10,
+      "origin_slot": 14,
+      "target_id": 521,
+      "target_slot": 23,
+      "type": "AUDIO"
+     },
+     {
+      "id": 663,
+      "origin_id": -10,
+      "origin_slot": 17,
+      "target_id": 521,
+      "target_slot": 26,
+      "type": "STRING"
+     }
+    ],
+    "extra": {}
+   }
+  ]
+ },
+ "extra": {}
+}

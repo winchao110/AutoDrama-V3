@@ -284,23 +284,44 @@ class Blueprint:
     def input_names(self) -> dict:
         """规范参数名 -> 蓝图里的真实输入名。"""
         out = {"prompt": None, "ratio": None, "mp": None, "steps": None,
-               "duration": None, "hd": None, "refs": []}
+               "duration": None, "hd": None, "refs": [],
+               # 两段式（一采 / 二采）用的额外口
+               "latent_save": None, "latent_load": None,
+               "target_mp": None, "refine_steps": None}
         for item in self.sg.get("inputs") or []:
             name = item.get("name") or ""
             low = name.lower()
+            label = item.get("label") or ""
             typ = item.get("type")
             if typ == "IMAGE" and low.startswith("ref_images"):
                 out["refs"].append(name)
-            elif typ == "STRING" and out["prompt"] is None:
-                out["prompt"] = name
+            elif typ == "STRING":
+                # 提示词优先按名字 / 标签认，别让 filename_prefix、load_path 抢走
+                if low == "prompt" or "提示词" in label:
+                    if out["prompt"] is None:
+                        out["prompt"] = name
+                elif "load" in low or "read" in low or "读取" in label:
+                    out["latent_load"] = name
+                elif ("save" in low or "filename" in low or "prefix" in low
+                      or "latent" in low or "保存" in label):
+                    out["latent_save"] = name
+                elif out["prompt"] is None:
+                    out["prompt"] = name          # 老蓝图只有一个 STRING，那就是提示词
             elif typ == "COMBO" and out["ratio"] is None:
                 out["ratio"] = name
-            elif typ == "FLOAT" and ("mega" in low or low.endswith("_mp")):
-                out["mp"] = name
-            elif typ == "FLOAT" and out["duration"] is None:
-                out["duration"] = name
-            elif typ == "INT" and out["steps"] is None:
-                out["steps"] = name
+            elif typ == "FLOAT":
+                if "target" in low or "second" in low or "二采" in label:
+                    out["target_mp"] = name
+                elif "mega" in low or low.endswith("_mp") or "分辨率" in label:
+                    if out["mp"] is None:
+                        out["mp"] = name
+                elif out["duration"] is None:
+                    out["duration"] = name
+            elif typ == "INT":
+                if "refine" in low or "修复" in label or "高清" in label:
+                    out["refine_steps"] = name
+                elif out["steps"] is None:
+                    out["steps"] = name
             elif typ == "BOOLEAN" and out["hd"] is None:
                 out["hd"] = name
         return out
@@ -422,6 +443,13 @@ def pick_blueprint(blueprints: list, keyword: str, name_hint: str = None) -> Blu
         say(f"   ⚠ 名字带「{keyword}」的蓝图有 {len(hits)} 个：{[b.name for b in hits]}；"
             f"本次用 {hits[0].name}（要换用 --*-blueprint 指定）")
     return hits[0]
+
+
+def list_blueprint_files() -> list:
+    """技能自带蓝图文件名（按名字排）。"""
+    if not os.path.isdir(BLUEPRINT_DIR):
+        return []
+    return sorted(f for f in os.listdir(BLUEPRINT_DIR) if f.lower().endswith(".json"))
 
 
 def install_blueprints(comfy: Comfy, only_missing=True) -> list:
@@ -569,7 +597,8 @@ def _values_for_asset(bp: Blueprint, prompt: str, params: dict) -> dict:
     return values
 
 
-def _values_for_video(bp: Blueprint, prompt: str, seg: dict, params: dict) -> dict:
+def _values_for_video(bp: Blueprint, prompt: str, seg: dict, params: dict,
+                      latent_rel: str = None, stage: str = None) -> dict:
     names = bp.input_names
     if not names["prompt"]:
         raise ComfyError(f"蓝图 {bp.name} 没有文本输入，无法写入视频提示词")
@@ -586,6 +615,22 @@ def _values_for_video(bp: Blueprint, prompt: str, seg: dict, params: dict) -> di
         values[names["duration"]] = int(round(float(sec)))
     if names["hd"] is not None and params.get("hd") is not None:
         values[names["hd"]] = bool(params["hd"])
+
+    # 两段式：一采写 save_path，二采写 load_path，两边**填同一串**才接得上
+    if latent_rel:
+        if stage == "second" and names["latent_load"]:
+            values[names["latent_load"]] = latent_rel
+        elif names["latent_save"]:
+            values[names["latent_save"]] = latent_rel
+    if stage == "second":
+        if names["target_mp"]:
+            values[names["target_mp"]] = float(params.get("mp_second") or 0.8)
+        if names["refine_steps"]:
+            values[names["refine_steps"]] = int(params.get("steps_second") or 2)
+        # 精修强度没走 input_names（名字对不上），按蓝图里有没有这个默认键直接填
+        if "refine_strength" in bp.defaults:
+            strength = params.get("refine")
+            values["refine_strength"] = float(0.3 if strength is None else strength)
     return values
 
 
@@ -767,6 +812,146 @@ def build_video_workflow(bp: Blueprint, title: str, segments: list, assets_by_id
                f"{len(builder.nodes)} 个节点")
     return builder.workflow()
 
+
+def latent_rel(title: str, seg_id: str) -> str:
+    """一采 latent 在 ComfyUI output 下的相对路径。
+
+    一采的 AVLatentSave.save_path 和二采的 AVLatentLoad.load_path 都填这一串，
+    前者精确写这个文件、后者精确读这个文件，中间不靠"最新一份"猜。
+    """
+    return f"{title}/latent/{seg_id}.avlatent"
+
+
+def build_two_pass_workflow(bp: Blueprint, title: str, segments: list, assets_by_id: dict,
+                            params: dict, image_names: dict, layout: dict, stage: str,
+                            bp2: Blueprint = None, params2: dict = None) -> dict:
+    """两段式视频画布。
+
+    stage="first"  兼容旧格式：只建一采
+    stage="second" 兼容旧格式：只建二采
+    stage="both"   一采 + 二采建在**同一张画布**（用户 2026-12-06 要求）：
+                   共用一组参考图池，左列一采、右列二采，逐段上下对齐；
+                   二采节点默认静音(mode=2)，跑完一采再激活；
+                   一采/二采各自挂「视频保存」，文件名分别带 _一采 / _二采，
+                   节点标题也带「一采」「二采」，一眼能分辨。
+    """
+    if stage not in ("first", "second", "both"):
+        raise ComfyError(f"两段式 stage 只能是 first / second / both，收到 {stage!r}")
+    if stage == "both" and (bp2 is None or params2 is None):
+        raise ComfyError("stage=both 必须同时传一采蓝图+参数、二采蓝图+参数")
+
+    builder = CanvasBuilder(title)
+    cell_h = float(layout.get("assetCellHeight") or 560)
+    gap = float(layout.get("videoCellGap") or 60)
+    dbg("建图", f"两段式 stage={stage} 开始，段数={len(segments)}")
+
+    seg_refs = []
+    asset_order, seen = [], set()
+    for seg in segments:
+        refs = [assets_by_id[rid] for rid in (seg.get("refs") or []) if rid in assets_by_id]
+        if not refs:
+            raise ComfyError(f"段落 {seg.get('id')} 没有挂到任何资产参考图，H3 会拿占位图跑")
+        seg_refs.append((seg, refs))
+        for asset in refs:
+            if asset["id"] not in seen:
+                seen.add(asset["id"])
+                asset_order.append(asset)
+
+    # 参考图池：两采共用，避免同一张画布上出现两组重复加载节点
+    pool_x = float(layout.get("refPoolX") or -640)
+    row_gap = float(layout.get("refRowGap") or 470)
+    load_nodes = {}
+    for i, asset in enumerate(asset_order):
+        load_id = builder.nid()
+        builder.nodes.append({
+            "id": load_id,
+            "type": "DramaLoadAssetImage",
+            "pos": [round(pool_x, 1), round(i * row_gap, 1)],
+            "size": [420, 430],
+            "flags": {},
+            "order": len(builder.nodes),
+            "mode": 0,
+            "title": f"{i + 1} · {asset['name']}",
+            "inputs": [],
+            "outputs": [
+                {"name": "image", "type": "IMAGE", "links": []},
+                {"name": "mask", "type": "MASK", "links": []},
+            ],
+            "properties": {"cnr_id": "ComfyUI-Drama3Panel", "ver": "1.0.0",
+                           "Node name for S&R": "DramaLoadAssetImage"},
+            "widgets_values": [title, asset["name"]],
+            "widgets_values_named": {"project": title, "name": asset["name"]},
+        })
+        load_nodes[asset["id"]] = {"id": load_id}
+    dbg("建图", f"参考图池 {len(asset_order)} 个资产（两采共用）")
+
+    def add_pass(pass_bp, pass_params, pass_stage, x_base, tag, mode):
+        """往当前画布加一批节点：一段一个蓝图实例 + 一个视频保存节点。"""
+        slots = pass_bp.input_names["refs"]
+        for idx, (seg, refs) in enumerate(seg_refs):
+            if len(refs) > len(slots):
+                raise ComfyError(f"段落 {seg.get('id')} 挂了 {len(refs)} 张参考图，"
+                                 f"蓝图 {pass_bp.name} 只有 {len(slots)} 个参考图口")
+            seg_id = seg.get("id") or f"PT{int(seg.get('ep') or 1):02d}E{idx + 1:02d}"
+            rel = latent_rel(title, seg_id)
+            x, y = x_base, idx * (cell_h + gap)
+            values = _values_for_video(pass_bp, seg["prompt"], seg, pass_params,
+                                       latent_rel=rel, stage=pass_stage)
+            inst = builder.add_instance(pass_bp, values, (x, y), (520, 480))
+            inst["title"] = f"{seg_id} · {tag}" + (f" {seg['title']}" if seg.get("title") else "")
+            inst["mode"] = mode
+            dbg("建图", f"{seg_id} {tag}实例 id={inst['id']} x={x} mode={mode}")
+
+            used = []
+            for k, asset in enumerate(refs):
+                name = slots[k]
+                slot_index = next((i for i, s in enumerate(inst.get("inputs") or [])
+                                   if s.get("name") == name), None)
+                if slot_index is None:
+                    raise ComfyError(f"蓝图 {pass_bp.name} 没有参考图输入 {name}")
+                load = load_nodes[asset["id"]]
+                lid = builder.link(load["id"], 0, inst["id"], slot_index, "IMAGE")
+                inst["inputs"][slot_index]["link"] = lid
+                load_node = next((n for n in builder.nodes if n["id"] == load["id"]), None)
+                if load_node is not None:
+                    load_node["outputs"][0]["links"] = list(load_node["outputs"][0]["links"] or []) + [lid]
+                used.append(asset["name"])
+
+            # 一采也挂视频保存：文件名/节点名带「一采」，二采带「二采」，一眼能分辨。
+            save_id = builder.nid()
+            lid = builder.link(inst["id"], 0, save_id, 0, "VIDEO")
+            inst["outputs"][0]["links"] = [lid]
+            suffix = "_一采" if pass_stage == "first" else "_二采"
+            save_name = f"{seg_id}{suffix}"
+            builder.nodes.append({
+                "id": save_id,
+                "type": "DramaSaveVideo",
+                "pos": [round(x + 580, 1), round(y + 8, 1)],
+                "size": [380, 340],
+                "flags": {},
+                "order": len(builder.nodes),
+                "mode": mode,
+                "title": f"{seg_id} · {tag}" + ("预览" if pass_stage == "first" else "成片"),
+                "inputs": [{"name": "video", "type": "VIDEO", "link": lid}],
+                "outputs": [{"name": "video", "type": "VIDEO", "links": None}],
+                "properties": {"cnr_id": "ComfyUI-Drama3Panel", "ver": "1.0.0",
+                               "Node name for S&R": "DramaSaveVideo"},
+                "widgets_values": [title, save_name, "mp4"],
+                "widgets_values_named": {"project": title, "name": save_name, "format": "mp4"},
+            })
+            dbg("建图", f"{seg_id} {tag}保存节点 id={save_id} 文件名={save_name}")
+
+    if stage in ("first", "both"):
+        add_pass(bp, params, "first", 0, "一采", 0)
+    if stage in ("second", "both"):
+        # 合并画布时二采默认静音：用户手动点运行只会先跑一采，符合执行顺序；
+        # 技能跑二采时会用 show_canvas.stage 激活二采、静音一采。
+        add_pass(bp2 or bp, params2 or params, "second", 1100, "二采",
+                 2 if stage == "both" else 0)
+
+    dbg("建图", f"两段式 {stage} 画布完成：{len(builder.nodes)} 节点 / "
+               f"{len(builder.subgraphs)} 子图 / {len(builder.links)} 连线")
+    return builder.workflow()
 
 # --------------------------------------------------------------------------- #
 # 4. 子图展开：UI 工作流 -> API prompt
@@ -1036,9 +1221,10 @@ def validate_api(api: dict, oi: dict) -> list:
                 if want == "COMBO" and opts.get("options") and val not in opts["options"]:
                     errors.append(f"节点 {nid}({ctype}).{name}: 取值 {val!r} 不在枚举里")
                 if want in ("INT", "FLOAT") and opts.get("min") is not None and isinstance(val, (int, float)):
-                    if val < opts["min"] or val > opts["max"]:
+                    _max = opts.get("max")
+                    if val < opts["min"] or (_max is not None and val > _max):
                         errors.append(f"节点 {nid}({ctype}).{name}: {val} 超出范围 "
-                                      f"[{opts.get('min')}, {opts.get('max')}]")
+                                      f"[{opts.get('min')}, {_max}]")
     return errors
 
 

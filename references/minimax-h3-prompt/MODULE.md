@@ -16,6 +16,9 @@
 > **3.11.0（2026-11-30 15:00 用户钦定）无台词镜加静音闸**：没有 `says:` / `<d>` 的 `[Shot N]`，
 > 句末必须原样挂 `【Important: NO dialogue in this shot, mouth closed, no lip movement, do NOT repeat previous line】`
 > （见铁律 11；有台词的镜不许加），`lint_prompts()` ⑭ 抓这条。
+> **3.12.0（2026-12-06 用户钦定）无台词纯动作镜先并镜、没同人台词才写闭嘴**：只有动作、没有 `says:` / `<d>` 的 `[Shot N]`，
+> 先看上一个 / 下一个 `[Shot]` 有没有**这个主体人物自己**的台词——有就把动作并进那镜（并入后不挂静音闸、后面镜头重新编号）；
+> 没有才保留独立镜、明写「闭着嘴 / 没有说话」再挂静音闸（见铁律 12）。目的是防止 H3 在只有动作的镜里乱说别人的台词。`lint_prompts()` ⑮ 抓这条。
 
 # MiniMax H3 提示词生成
 
@@ -161,7 +164,7 @@
 ```text
 [Shot 1] S1王伯当 侧面近景，胸口以上入镜，机位固定；前景左下是 S2吕骁的肩背轮廓虚焦压住画面；焦点落在 S1王伯当脸上。S1王伯当一步踏出，右手抬起，手臂直直指向画面左侧，声音当场炸开。S1王伯当 says:<d>[Chinese]你还有脸质问？</d>
 
-[Shot 2] 反打 S2吕骁 近景，胸口以上入镜，机位固定；前景右下是 S1王伯当直指过来的手臂轮廓虚焦压住。S2吕骁脸色骤变，胸膛剧烈起伏，S2吕骁右手往身侧一收，指节绷白。【Important: NO dialogue in this shot, mouth closed, no lip movement, do NOT repeat previous line】
+[Shot 2] 反打 S2吕骁 近景，胸口以上入镜，机位固定；前景右下是 S1王伯当直指过来的手臂轮廓虚焦压住。S2吕骁脸色骤变，胸膛剧烈起伏，S2吕骁右手往身侧一收，指节绷白，嘴唇闭着，没有说话。【Important: NO dialogue in this shot, mouth closed, no lip movement, do NOT repeat previous line】
 ```
 
 - **`says:` 与台词同一行**：`says:` 后面**紧接** `<d>[Chinese]…</d>`，中间不加空行、不写换行。
@@ -282,7 +285,7 @@ P02 sec=11  [Shot 1] … <d>[Chinese]准备另选明主。</d>
 
 [Shot 3] 切回 S1秦琼，近景，胸口以上入镜，机位固定；S1秦琼把手往身侧一收。S1秦琼 says:<d>[Chinese]我们是替全寨说话。</d>
 
-[Shot 4] 反打 S2吕骁 近景，胸口以上入镜，机位固定；S2吕骁把下巴抬起来，嘴唇闭紧，没有台词。【Important: NO dialogue in this shot, mouth closed, no lip movement, do NOT repeat previous line】
+[Shot 4] 反打 S2吕骁 近景，胸口以上入镜，机位固定；S2吕骁把下巴抬起来，嘴唇闭着，没有说话。【Important: NO dialogue in this shot, mouth closed, no lip movement, do NOT repeat previous line】
 ```
 
 两个 `[Shot N]` 之间是**换机位**就切，是**换场景 / 时间跳**才拆段——这就是「镜头可以多、段数要少」。
@@ -362,8 +365,51 @@ P02 sec=11  [Shot 1] … <d>[Chinese]准备另选明主。</d>
 
 正例：
 ```text
-[Shot 2] 反打 S2吕骁 近景，胸口以上入镜，机位固定。S2吕骁脸色骤变，S2吕骁右手往身侧一收，指节绷白。【Important: NO dialogue in this shot, mouth closed, no lip movement, do NOT repeat previous line】
+[Shot 2] 反打 S2吕骁 近景，胸口以上入镜，机位固定。S2吕骁脸色骤变，S2吕骁右手往身侧一收，指节绷白，嘴唇闭着，没有说话。【Important: NO dialogue in this shot, mouth closed, no lip movement, do NOT repeat previous line】
 ```
+
+### 12. 无台词纯动作镜：先并进相邻同人台词镜，没同人台词才写闭嘴（2026-12-06 用户钦定）
+
+一个 `[Shot N]` **没有 `says:` / `<d>`、只有动作**（下称「纯动作镜」）时，**不许直接留成一个光做动作、不说话的独立镜**。
+先按下面两步走，再决定要不要挂静音闸：
+
+**第一步 · 找相邻同人台词**：看它的上一个 `[Shot N-1]` 和下一个 `[Shot N+1]`，有没有**这个动作镜主体人物自己**的台词
+（写成形如 `S2老道儿 says:<d>[Chinese]…</d>`、且说话人编号 + 名字就是本镜主体）。
+注意必须是**同一个人**——相邻镜是**别人**在说话不算，那恰恰是最容易串台词的组合，绝不能把他的动作塞进别人的台词镜里。
+
+- **有同人台词 → 合并**：把这个纯动作镜里的动作并进那个有他台词的 `[Shot N]`，写成该镜说话人动作流的一部分
+  （抬眼、把杯子放下、手指收紧……），删掉原来的纯动作镜，后面的 `[Shot N]` 依次重新编号。
+  **并入后那一镜有台词了，就不再挂静音闸**（静音闸只给无台词镜，两样同时出现就是写错）。
+  上一个和下一个都有他的台词时，按动作发生的时间选：动作在说话之前 → 并进上一个；动作在说话之后 → 并进下一个。
+- **没有同人台词 → 保留独立镜，明写闭嘴**：镜内必须写出这个人**闭着嘴 / 嘴唇紧闭、没有说话**（例如「S2老道儿嘴唇闭着，没有说话」），
+  再按铁律 11 在句末原样挂静音闸。只写动作、不写闭嘴、也不挂闸，视为硬问题。
+  **同时禁止写「嘴唇张开 / 嘴唇张开又合上 / 嘴唇微动」这类嘴在动的说法**——与静音闸的 `no lip movement` 直接冲突，是模型把上一镜台词接过去说的诱因；
+  要表现欲言又止就写「嘴唇张了张又抿紧，闭着没说话」。
+
+**为什么（用户原话口径）**：H3 在只有动作、没有台词的近景里，很容易「顺着上一镜把别人的台词接过去说」；
+把动作并进同人台词镜、或明写闭嘴，是防止它乱说别人台词的有效手段。这条压过铁律 5 里「别人的反应镜只放他说完之后、一段最多一次」的旧口径——
+那种纯反应镜凡是相邻有同人台词的，一律先按本条并掉。
+
+正例（相邻有同人台词 → 动作并进那镜，重编号，不挂闸）：
+```text
+[Shot 1] S1我 正面近景，胸口以上入镜，机位固定；焦点落在 S1我脸上。S1我把身子往前梗了梗，抬眼。S1我 says:<d>[Chinese]那物理学，总算是科学的吧？</d>
+
+[Shot 2] 反打 S2老道儿 近景，胸口以上入镜，机位固定；焦点落在 S2老道儿脸上。S2老道儿把茶盏往桌上一搁，眼皮抬起来看着画面右侧。S2老道儿 says:<d>[Chinese]多少著名的物理学家晚年都在研究玄学？</d>
+```
+（原「我梗着脖子」纯动作镜因下一镜有 S1我 的台词，已并进 `[Shot 1]`。）
+
+反例（不许留成这样：纯动作镜夹在两个别人的台词镜中间，模型最容易把上一人的台词接过去）：
+```text
+[Shot 1] S2老道儿 … says:<d>[Chinese]多少著名的物理学家晚年都在研究玄学？</d>
+
+[Shot 2] S1我 近景，S1我梗着脖子。【Important: NO dialogue in this shot, mouth closed, no lip movement, do NOT repeat previous line】
+
+[Shot 3] S2老道儿 … says:<d>[Chinese]自己体会。</d>
+```
+正解：`[Shot 2]` 的主体是 S1我，上 `[Shot 1]` 和下 `[Shot 3]` 都是 S2老道儿 的台词、**没有 S1我 自己的台词**，
+所以保留独立镜但必须明写闭嘴：「S1我梗着脖子，嘴唇闭着，没有说话。」再挂静音闸。
+
+`lint_prompts()` ⑮ 抓这条：逐个扫无 `says:` 的 `[Shot]`，先看相邻镜同人台词，该并没并 = 硬问题；保留的没写「闭着嘴 / 没有说话」= 硬问题。
 
 ---
 
@@ -425,6 +471,7 @@ P02 sec=11  [Shot 1] … <d>[Chinese]准备另选明主。</d>
 - [ ] **`says:` 与台词同一行**：写成 `S1王伯当 says:<d>[Chinese]你还有脸质问？</d>`，没有把 `<d>…</d>` 换到下一行另起一段。
 - [ ] **`[Shot N]` 之间空一行**：一镜一段，上一镜台词写完敲一个空行再起下一镜，没有两镜紧贴。
 - [ ] **无台词的镜都挂了静音闸**：没有 `says:` / `<d>` 的镜，句末原样有 `【Important: NO dialogue in this shot, mouth closed, no lip movement, do NOT repeat previous line】`；有台词的镜没挂。
+- [ ] **无台词纯动作镜按铁律 12 处理了**：逐个扫没有 `says:` 的镜——相邻上 / 下有**本镜主体人物自己**台词的，动作已并进那镜、原镜删除、后面 `[Shot N]` 重编号，且并入后那镜不再挂静音闸；相邻只有**别人**台词、没有同人台词的，保留独立镜并明写了「闭着嘴 / 嘴唇闭着、没有说话」再挂静音闸。没有「纯动作镜夹在两个别人的台词镜中间却只写动作不写闭嘴」的硬问题。
 - [ ] 无字幕声明在 `retention_analysis:` 全局声明里，有台词的段补了「对白只走声音」；音乐块为 `N/A` 或具体配乐。
 
 ### 画面与连续性
@@ -481,7 +528,7 @@ retention_analysis:
 detailed_description:
 [Shot 1] S1<人物甲> 正面近景，胸口以上入镜，机位固定；前景左下是 S2<人物乙>的肩线虚焦压住画面；焦点落在 S1<人物甲>脸上。S1<人物甲>……。S1<人物甲> says:<d>[Chinese]…</d>
 
-[Shot 2] 反打 S2<人物乙> 近景，胸口以上入镜，机位固定；焦点落在 S2<人物乙>脸上。S2<人物乙>……，没有台词。【Important: NO dialogue in this shot, mouth closed, no lip movement, do NOT repeat previous line】
+[Shot 2] 反打 S2<人物乙> 近景，胸口以上入镜，机位固定；焦点落在 S2<人物乙>脸上。S2<人物乙>……，嘴唇闭着，没有说话。【Important: NO dialogue in this shot, mouth closed, no lip movement, do NOT repeat previous line】
 
 overall_soundscape:
 ...

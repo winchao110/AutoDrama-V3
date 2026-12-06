@@ -622,6 +622,41 @@ def restore(units: list) -> dict:
         return {}
 
 
+PASS_JS = (
+    # 合并画布（一采+二采同图）专用：按节点标题里的「一采」/「二采」标记切 mode，
+    # 一次只让当前阶段处于激活(mode=0)，另一阶段静音(mode=2)。
+    # 参考图池节点标题没有这两字样，保持原样，两采共用。
+    "async () => {"
+    "  const want = __PASS__;"
+    "  const g = window.app.graph;"
+    "  let on = 0, off = 0;"
+    "  for (const n of (g._nodes || [])) {"
+    "    const t = n.title || '';"
+    "    if (!t.includes('一采') && !t.includes('二采')) continue;"
+    "    const keep = t.includes(want);"
+    "    const m = keep ? 0 : 2;"
+    "    if (n.mode !== m) { n.mode = m; if (keep) on++; else off++; }"
+    "  }"
+    "  g.setDirtyCanvas(true, true);"
+    "  return JSON.stringify({pass: want, on: on, off: off, nodes: (g._nodes || []).length});"
+    "}"
+)
+
+
+def stage(which: str) -> dict:
+    """合并画布上只激活某一采：which = '一采' / '二采'，另一采静音。"""
+    if which not in ("一采", "二采"):
+        raise ShowError(f"stage 只能是 一采 / 二采，收到 {which!r}")
+    if not _has_session():
+        raise ShowError("ComfyUI 页面没开着，没法切换阶段")
+    js = PASS_JS.replace("__PASS__", json.dumps(which, ensure_ascii=False))
+    raw = _unwrap(_eval(js))
+    dbg("stage", raw)
+    if raw.startswith("ERR"):
+        raise ShowError(raw)
+    return json.loads(raw)
+
+
 def queue(addr: str = "http://127.0.0.1:8188") -> dict:
     """让 ComfyUI 前端提交**当前画布上的**工作流，返回 prompt_id。
 

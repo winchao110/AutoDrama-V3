@@ -15,6 +15,8 @@
 > **一段最多 4 个 `[Shot N]`**（2–4 镜常态）；同一人连说 30 字以内挤进同一镜，中间不插他人动作。段数要少、镜头也不能多。
 > **无台词的镜句末必挂静音闸**：`【Important: NO dialogue in this shot, mouth closed, no lip movement, do NOT repeat previous line】`
 > （原样照抄，中英两版都挂；有台词的镜不加）。
+> **无台词的纯动作镜先并镜**：相邻上 / 下有**这个主体人物自己**台词的，动作并进那镜（并入后那镜不挂静音闸、后面 `[Shot N]` 重编号）；
+> 没有的（相邻只有别人台词也算没有）才留独立镜、明写「闭着嘴 / 没有说话」再挂静音闸——防止 H3 在只有动作的镜里乱说别人的台词。
 
 ---
 
@@ -42,7 +44,7 @@ detailed_description:
 
 [Shot 3] S1沈砚 过肩近景，胸口以上入镜，笔尖在纸上顿住；S1沈砚抬起眼，视线越过镜头钉在画面左侧。S1沈砚 says:<d>[Chinese]那就让他娘来收。</d>
 
-[Shot 4] 反打 S2老何 近景，胸口以上入镜，机位固定；S2老何嘴唇张开又合上，攥帽子的手垂到身侧，眼睛没离开画面右侧。【Important: NO dialogue in this shot, mouth closed, no lip movement, do NOT repeat previous line】
+[Shot 4] 反打 S2老何 近景，胸口以上入镜，机位固定；S2老何嘴唇闭着，没有说话，攥帽子的手垂到身侧，眼睛没离开画面右侧。【Important: NO dialogue in this shot, mouth closed, no lip movement, do NOT repeat previous line】
 
 overall_soundscape:
 室内低底噪，窗外雨声，椅子腿刮地。
@@ -69,7 +71,7 @@ detailed_description:
 
 [Shot 3] S1 SHEN YAN, over-the-shoulder close-up, chest up in frame, the pen tip halting on the paper; S1 SHEN YAN raises his eyes and pins them past the lens toward frame left. S1 SHEN YAN says:<d>[Chinese]那就让他娘来收。</d>
 
-[Shot 4] reverse close-up, S2 LAO HE chest up in frame, camera fixed; S2 LAO HE's lips part and close again, the hand gripping the cap dropping to his side, his eyes never leaving frame right. 【Important: NO dialogue in this shot, mouth closed, no lip movement, do NOT repeat previous line】
+[Shot 4] reverse close-up, S2 LAO HE chest up in frame, camera fixed; S2 LAO HE keeps his lips closed without speaking, the hand gripping the cap dropping to his side, his eyes never leaving frame right. 【Important: NO dialogue in this shot, mouth closed, no lip movement, do NOT repeat previous line】
 
 overall_soundscape:
 Low room tone, rain against the window, a chair leg scraping the floor.
@@ -105,6 +107,7 @@ N/A
 - 没有「一句话 / 一个微动作」单独成段：是 / 否
 - **一段装得下的没拆成两段**（同一场戏尽量一段写完；**一段 ≤4 个 `[Shot N]`**，同一人连说 ≤30 字挤在同一镜、中间不插人）：是 / 否
 - **无台词的镜句末都挂了静音闸**（`【Important: NO dialogue in this shot, mouth closed, no lip movement, do NOT repeat previous line】`），有台词的镜没挂：是 / 否
+- **无台词纯动作镜已先并镜**：相邻上 / 下有本镜主体人物自己台词的已把动作并进去、原镜删除、后面 `[Shot N]` 重编号、并入后不挂静音闸；没有同人台词的已明写「闭着嘴 / 没有说话」再挂静音闸：是 / 否
 - **台词按语速核过**（正常 3～4 字/秒按 3.5 算、吵架 4.5～5；18 秒段 ≤66 / 吵架 ≤90 字）：是 / 否
 - 微表情 / 眼神 / 喉结 / 单字语气词没被拆成独立 [Shot]，都并在同一镜里：是 / 否
 - 画幅与画布设置一致（设置 9:16 就写竖屏）：是 / 否
