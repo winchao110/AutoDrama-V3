@@ -332,6 +332,56 @@ def ensure_wf_dir(comfy, rel: str) -> None:
         G.dbg("落盘", f"建工作流目录失败（不致命）：{path}：{err}")
 
 
+def drop_legacy_split_workflows(comfy, title: str, project: str, post=1) -> list:
+    """清掉旧版「一采 / 二采 各存一张」留下的工作流文件。
+
+    2026-12-06 之前的两段式是两张画布：`<剧名>_PostN一采.json` / `_二采.json`；
+    现在固定合成一张 `PostN两段式.json`（一采左列、二采右列）。这两张留在画布列表里，
+    用户会以为还要分开跑一次，所以重建两段式时顺手删掉。
+
+    只认这几个精确文件名（ComfyUI 的 sun/<剧名>/ 与老根目录各一份，外加项目 工作流/），
+    别的工作流一律不碰。
+    """
+    names = [f"{title}_Post{post}一采.json", f"{title}_Post{post}二采.json"]
+    local_names = [f"Post{post}一采.json", f"Post{post}二采.json"]
+    gone = []
+    try:
+        root = comfy.comfy_root()
+    except Exception:  # noqa: BLE001
+        root = None
+    if root:
+        user_root = os.path.join(root, "user")
+        kids = os.listdir(user_root) if os.path.isdir(user_root) else []
+        for child in kids:
+            wf_dir = os.path.join(user_root, child, "workflows")
+            if not os.path.isdir(wf_dir):
+                continue
+            sub = os.path.join(wf_dir, WF_SUBDIR, os.path.basename(os.path.normpath(project)))
+            for folder in (wf_dir, sub):
+                for n in names:
+                    p = os.path.join(folder, n)
+                    if not os.path.isfile(p):
+                        continue
+                    try:
+                        os.remove(p)
+                        gone.append(p)
+                    except OSError as err:  # noqa: BLE001
+                        G.dbg("旧工作流", f"删不掉 {p}：{err}")
+    for n in local_names:
+        p = os.path.join(project, DIR_WF, n)
+        if not os.path.isfile(p):
+            continue
+        try:
+            os.remove(p)
+            gone.append(p)
+        except OSError as err:  # noqa: BLE001
+            G.dbg("旧工作流", f"删不掉 {p}：{err}")
+    if gone:
+        print("已清掉旧版单独一采/二采工作流："
+              + "、".join(os.path.basename(g) for g in gone))
+    return gone
+
+
 def read_workflow(comfy, project: str, wf_name: str, stage: str, post):
     """按「sun/<剧名>/ > workflows 根 > 项目 工作流/ 」的顺序找已建好的工作流。"""
     for rel in (wf_remote(project, wf_name), wf_name):
@@ -1818,6 +1868,8 @@ def _run_stage_workflow(args, comfy, board, project, post, segments, params,
     wf_rel = wf_remote(project, wf_name)
 
     def build_canvas():
+        # 先把旧版「一采 / 二采 各一张」的工作流清掉，画布列表里只剩这一张两段式
+        drop_legacy_split_workflows(comfy, title, project, post)
         w = G.build_two_pass_workflow(bp, title, board["segments"], assets_by_id,
                                       params, image_names, DEFAULTS["layout"], "both",
                                       bp2=bp_other, params2=params_other)
