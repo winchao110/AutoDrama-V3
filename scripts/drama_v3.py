@@ -1967,9 +1967,20 @@ def _run_stage_workflow(args, comfy, board, project, post, segments, params,
         comfy.client_id = shown["client_id"]
 
     print(f"{label}开始：{len(segments)} 段（整批提交，跑完再统一收）…")
-    prompt_id = submit_prompt(comfy, shown if switched else {}, api)
-    print(f"prompt_id={prompt_id}")
-    comfy.wait(prompt_id, timeout=args.timeout, poll=args.poll, label=label)
+    try:
+        prompt_id = submit_prompt(comfy, shown if switched else {}, api)
+        print(f"prompt_id={prompt_id}")
+        comfy.wait(prompt_id, timeout=args.timeout, poll=args.poll, label=label)
+    finally:
+        # 跑完（成功、失败、被打断都一样）把画布静音状态复位默认：一采开 / 二采静音。
+        # 不复位的话画布会停在本次阶段上：用户自己点运行要么把刚跑完的那一采重跑一遍，
+        # 要么整图输出节点全静音 → 报「工作流未包含任何输出节点」。
+        if switched:
+            try:
+                show_canvas.restore()
+                print("   画布已复位：一采激活、二采静音（直接点运行会跑一采）")
+            except Exception as err:  # noqa: BLE001 —— 复位失败不影响本次结果
+                G.dbg("阶段", f"画布复位失败：{err}")
 
     miss = []
     for seg in segments:

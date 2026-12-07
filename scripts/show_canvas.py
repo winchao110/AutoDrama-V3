@@ -657,6 +657,18 @@ def stage(which: str) -> dict:
     return json.loads(raw)
 
 
+def restore() -> dict:
+    """把画布静音状态复位到默认：一采激活、二采静音。
+
+    技能跑完不调用的话，画布会停在「本次阶段开着、另一半静音」的状态：
+    用户自己点运行要么重跑刚才那一采（以为是新的却不出新片），
+    要么整图输出节点全静音 → 报「工作流未包含任何输出节点」。
+    """
+    info = stage("一采")
+    dbg("stage", f"画布已复位（一采开 / 二采静音）：{info}")
+    return info
+
+
 def queue(addr: str = "http://127.0.0.1:8188") -> dict:
     """让 ComfyUI 前端提交**当前画布上的**工作流，返回 prompt_id。
 

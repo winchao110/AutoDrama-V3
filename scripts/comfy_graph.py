@@ -953,64 +953,13 @@ def build_two_pass_workflow(bp: Blueprint, title: str, segments: list, assets_by
             })
             dbg("建图", f"{seg_id} {tag}保存节点 id={save_id} 文件名={save_name}")
 
-    def add_frame(tag: str, x_base: float, color: str, hint: str) -> None:
-        """给一采 / 二采各圈一个分组框：整列（含最右边的保存节点）一眼看全。
-
-        二采默认静音会整列变灰，没框的时候容易被当成「二采没有保存节点」。
-        """
-        if not seg_refs:
-            return
-        width = 520 + 60 + 380 + 80
-        height = len(seg_refs) * (cell_h + gap) - gap + 120
-        builder.add_group(f"{tag} · {hint}", [x_base - 40, -80, width, height], color)
-
-    def add_note(text: str, pos, size=(980, 210), bg="#2b3240", color="#1b2026") -> None:
-        """画布上的说明便签（MarkdownNote）。展开成 API 图时会被跳过（UI_ONLY_TYPES）。"""
-        nid = builder.nid()
-        builder.nodes.append({
-            "id": nid,
-            "type": "MarkdownNote",
-            "pos": [round(pos[0], 1), round(pos[1], 1)],
-            "size": [size[0], size[1]],
-            "flags": {},
-            "order": len(builder.nodes),
-            "mode": 0,
-            "title": "怎么看这一列",
-            "properties": {},
-            "inputs": [],
-            "outputs": [],
-            "color": bg,
-            "bgcolor": color,
-            "widgets_values": [text],
-        })
-
     if stage in ("first", "both"):
         add_pass(bp, params, "first", 0, "一采", 0)
-        if stage == "both":
-            add_frame("一采", 0, "#3f789e", "只存 latent，先跑这一列")
     if stage in ("second", "both"):
         # 合并画布时二采默认静音：用户手动点运行只会先跑一采，符合执行顺序；
-        # 技能跑二采时会用 show_canvas.stage 激活二采、静音一采。
+        # 技能跑二采时会用 show_canvas.stage 激活二采、静音一采，跑完再复位。
         add_pass(bp2 or bp, params2 or params, "second", 1100, "二采",
                  2 if stage == "both" else 0)
-        if stage == "both":
-            add_frame("二采", 1100, "#8a6f4f", "出成片（默认静音，跑二采时自动开；最右是保存节点）")
-
-    if stage == "both":
-        add_note(
-            "### ① 一采（只把 latent 存下来）\n"
-            "- **这一列默认就是开的**，点「运行」只会跑它，二采列静音、不会跟着跑。\n"
-            "- 跑完：`视频/PT01E01_一采.mp4`（预览）+ `latent/PT01E01.avlatent`（二采要读的那份）。\n"
-            "- 想调参考图/提示词，改这一列的蓝图实例就行。",
-            (-40, -330))
-        add_note(
-            "### ② 二采（读 latent 出成片，**默认静音**）\n"
-            "- 整列是灰色 + 角标 `MuteD` 是**正常状态**，不是坏了、也不是没有保存节点。\n"
-            "- **直接点「运行」只会跑一采**，二采不会动——这是刻意的执行顺序。\n"
-            "- 要手动跑二采：框选**这一整列**（蓝图实例 + 最右边的「二采成片」保存节点）→ 右键 Unmute（Ctrl+M）→ 再点运行；跑完建议再 Ctrl+M 静音回去。\n"
-            "- 只选中某个静音节点点运行，会提示「工作流未包含任何输出节点」——那是整列被静音了，不是保存节点的问题。\n"
-            "- 用技能跑（`videos --stage second`）会自动切换，不用手点。",
-            (1100, -330))
 
     dbg("建图", f"两段式 {stage} 画布完成：{len(builder.nodes)} 节点 / "
                f"{len(builder.subgraphs)} 子图 / {len(builder.links)} 连线")
