@@ -901,6 +901,20 @@ def build_two_pass_workflow(bp: Blueprint, title: str, segments: list, assets_by
     dbg("建图", f"参考图池 {len(asset_order)} 个资产（两采共用，"
                f"{-(-len(asset_order) // POOL_PER_NODE)} 个「多图载入」节点）")
 
+    # 每一采一个包围盒：边建节点边扩，最后整体做成一个分组框
+    # （用户 2026-12-07 要求：一采全部框成一个组、二采全部框成一个组）
+    pass_box = {}
+
+    def grow(tag, x, y, w, h):
+        box = pass_box.get(tag)
+        if box is None:
+            pass_box[tag] = [x, y, x + w, y + h]
+        else:
+            box[0] = min(box[0], x)
+            box[1] = min(box[1], y)
+            box[2] = max(box[2], x + w)
+            box[3] = max(box[3], y + h)
+
     def add_pass(pass_bp, pass_params, pass_stage, x_base, tag, mode):
         """往当前画布加一批节点：一段一个蓝图实例 + 一个视频保存节点。"""
         slots = pass_bp.input_names["refs"]
@@ -914,6 +928,7 @@ def build_two_pass_workflow(bp: Blueprint, title: str, segments: list, assets_by
             values = _values_for_video(pass_bp, seg["prompt"], seg, pass_params,
                                        latent_rel=rel, stage=pass_stage)
             inst = builder.add_instance(pass_bp, values, (x, y), (520, 480))
+            grow(tag, x, y, 520, 480)
             inst["title"] = f"{seg_id} · {tag}" + (f" {seg['title']}" if seg.get("title") else "")
             inst["mode"] = mode
             dbg("建图", f"{seg_id} {tag}实例 id={inst['id']} x={x} mode={mode}")
@@ -951,6 +966,7 @@ def build_two_pass_workflow(bp: Blueprint, title: str, segments: list, assets_by
                 "widgets_values": [title, save_name, "mp4"],
                 "widgets_values_named": {"project": title, "name": save_name, "format": "mp4"},
             })
+            grow(tag, x + 580, y + 8, 380, 340)
             dbg("建图", f"{seg_id} {tag}保存节点 id={save_id} 文件名={save_name}")
 
     if stage in ("first", "both"):
@@ -961,7 +977,23 @@ def build_two_pass_workflow(bp: Blueprint, title: str, segments: list, assets_by
         add_pass(bp2 or bp, params2 or params, "second", 1100, "二采",
                  2 if stage == "both" else 0)
 
+    # 分组框：一采一列一个组、二采一列一个组，标题在上方留出 60px，四周各留 40px。
+    # 两列相距 100px（一采右边 960 / 二采左边 1100），框出来也不会互相压住。
+    PAD, TITLE_H = 40, 60
+    for tag, color in (("一采", "#3f789e"), ("二采", "#8c571e")):
+        box = pass_box.get(tag)
+        if not box:
+            continue
+        builder.add_group(
+            tag,
+            [box[0] - PAD, box[1] - TITLE_H,
+             (box[2] - box[0]) + PAD * 2, (box[3] - box[1]) + TITLE_H + PAD],
+            color,
+        )
+        dbg("建图", f"分组「{tag}」bounding={builder.groups[-1]['bounding']}")
+
     dbg("建图", f"两段式 {stage} 画布完成：{len(builder.nodes)} 节点 / "
+               f"{len(builder.groups)} 分组 / "
                f"{len(builder.subgraphs)} 子图 / {len(builder.links)} 连线")
     return builder.workflow()
 
