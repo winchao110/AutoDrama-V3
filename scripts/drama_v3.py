@@ -1816,29 +1816,69 @@ def _run_stage_workflow(args, comfy, board, project, post, segments, params,
 
     wf_name = f"{title}_Post{post}两段式.json"
     wf_rel = wf_remote(project, wf_name)
+
+    def build_canvas():
+        w = G.build_two_pass_workflow(bp, title, board["segments"], assets_by_id,
+                                      params, image_names, DEFAULTS["layout"], "both",
+                                      bp2=bp_other, params2=params_other)
+        save_workflow_copy(comfy, w, wf_name, project, "两段式", post)
+        G.dbg("画布", f"合并画布已建：一采+二采同图 -> {wf_rel}")
+        return w
+
+    def set_modes(w):
+        # 按本次阶段定 mode：展开成 API 图时 mode=2 的节点会被跳过，
+        # 保证 fallback 到 HTTP 提交时也只跑当前阶段（不会一采二采一起跑）。
+        for n in w.get("nodes") or []:
+            t = n.get("title") or ""
+            if "一采" not in t and "二采" not in t:
+                continue
+            n["mode"] = 0 if label in t else 2
+
+    def expand(w):
+        oi = comfy.object_info()
+        a, m = G.expand_workflow(w, return_map=True)
+        G.prune_unknown_inputs(a, oi)
+        return a, m, oi
+
+    def stage_saves(a) -> list:
+        """当前阶段真正的输出节点：DramaSaveVideo 且名字以 _一采 / _二采 结尾。"""
+        out = []
+        for v in a.values():
+            if v.get("class_type") != "DramaSaveVideo":
+                continue
+            nm = str((v.get("inputs") or {}).get("name") or "")
+            if nm.endswith("_" + label):
+                out.append(nm)
+        return out
+
     if args.run_only:
         text = read_workflow(comfy, project, wf_name, "两段式", post)
         if text is None:
             raise G.ComfyError(f"找不到已建好的 {wf_rel}，先不带 --run-only 跑一次")
         wf = json.loads(text)
     else:
-        wf = G.build_two_pass_workflow(bp, title, board["segments"], assets_by_id,
-                                       params, image_names, DEFAULTS["layout"], "both",
-                                       bp2=bp_other, params2=params_other)
-        save_workflow_copy(comfy, wf, wf_name, project, "两段式", post)
-        G.dbg("画布", f"合并画布已建：一采+二采同图 -> {wf_rel}")
+        wf = build_canvas()
 
-    # 按本次阶段定 mode：展开成 API 图时 mode=2 的节点会被跳过，
-    # 保证 fallback 到 HTTP 提交时也只跑当前阶段（不会一采二采一起跑）。
-    for n in wf.get("nodes") or []:
-        t = n.get("title") or ""
-        if "一采" not in t and "二采" not in t:
-            continue
-        n["mode"] = 0 if label in t else 2
+    set_modes(wf)
+    api, node_map, oi = expand(wf)
 
-    oi = comfy.object_info()
-    api, node_map = G.expand_workflow(wf, return_map=True)
-    G.prune_unknown_inputs(api, oi)
+    # 输出自检：当前阶段在画布上必须真的有「保存」节点。
+    # 缺了的话，不管走画布提交还是 HTTP 提交，ComfyUI 只会回一句「无输出节点」
+    # （Prompt has no outputs），任务根本不进队列 —— 老版本建的两段式 JSON 里
+    # 二采列没有保存节点，就是这个症状。
+    if not stage_saves(api):
+        if not args.run_only:
+            raise G.ComfyError(f"{label} 画布上没有保存节点（{wf_rel}），"
+                               f"删掉这个文件后重跑一次建图")
+        print(f"！ {wf_rel} 里没有 {label} 的保存节点（老版本建的画布），按当前蓝图重建一份")
+        wf = build_canvas()
+        set_modes(wf)
+        api, node_map, oi = expand(wf)
+        if not stage_saves(api):
+            raise G.ComfyError(f"重建后 {label} 仍然没有保存节点，"
+                               f"检查蓝图 {bp.name} 的输出口是不是 VIDEO")
+    G.dbg("输出", f"{label} 保存节点 {stage_saves(api)}")
+
     errors = G.validate_api(api, oi)
     if errors:
         for err in errors[:15]:
@@ -1862,17 +1902,20 @@ def _run_stage_workflow(args, comfy, board, project, post, segments, params,
 
     # 画布前端同步切阶段：前端 queuePrompt 按 mode 提交，必须与 API 图一致。
     import show_canvas
+    switched = True
     try:
         sw = show_canvas.stage(label)
         G.dbg("阶段", f"画布切到 {label}：激活 {sw.get('on')} / 静音 {sw.get('off')} 个节点")
-    except Exception as err:  # noqa: BLE001 —— 建图时二采默认就静音，切不动也不影响一采
-        G.dbg("阶段", f"画布切阶段失败：{err}")
+    except Exception as err:  # noqa: BLE001
+        # 切不动就别让画布提交：画布上可能还停在另一采，queuePrompt 会把错的阶段跑起来
+        switched = False
+        print(f"！ 画布切到「{label}」失败（{err}），改由后台接口提交，只在后台跑{label}")
 
     if shown.get("client_id"):
         comfy.client_id = shown["client_id"]
 
     print(f"{label}开始：{len(segments)} 段（整批提交，跑完再统一收）…")
-    prompt_id = submit_prompt(comfy, shown, api)
+    prompt_id = submit_prompt(comfy, shown if switched else {}, api)
     print(f"prompt_id={prompt_id}")
     comfy.wait(prompt_id, timeout=args.timeout, poll=args.poll, label=label)
 

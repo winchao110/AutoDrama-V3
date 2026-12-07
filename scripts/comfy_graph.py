@@ -953,13 +953,28 @@ def build_two_pass_workflow(bp: Blueprint, title: str, segments: list, assets_by
             })
             dbg("建图", f"{seg_id} {tag}保存节点 id={save_id} 文件名={save_name}")
 
+    def add_frame(tag: str, x_base: float, color: str, hint: str) -> None:
+        """给一采 / 二采各圈一个分组框：整列（含最右边的保存节点）一眼看全。
+
+        二采默认静音会整列变灰，没框的时候容易被当成「二采没有保存节点」。
+        """
+        if not seg_refs:
+            return
+        width = 520 + 60 + 380 + 80
+        height = len(seg_refs) * (cell_h + gap) - gap + 120
+        builder.add_group(f"{tag} · {hint}", [x_base - 40, -80, width, height], color)
+
     if stage in ("first", "both"):
         add_pass(bp, params, "first", 0, "一采", 0)
+        if stage == "both":
+            add_frame("一采", 0, "#3f789e", "只存 latent，先跑这一列")
     if stage in ("second", "both"):
         # 合并画布时二采默认静音：用户手动点运行只会先跑一采，符合执行顺序；
         # 技能跑二采时会用 show_canvas.stage 激活二采、静音一采。
         add_pass(bp2 or bp, params2 or params, "second", 1100, "二采",
                  2 if stage == "both" else 0)
+        if stage == "both":
+            add_frame("二采", 1100, "#8a6f4f", "出成片（默认静音，跑二采时自动开；最右是保存节点）")
 
     dbg("建图", f"两段式 {stage} 画布完成：{len(builder.nodes)} 节点 / "
                f"{len(builder.subgraphs)} 子图 / {len(builder.links)} 连线")
